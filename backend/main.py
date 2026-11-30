@@ -67,7 +67,15 @@ app.include_router(rag_router)
 app.add_middleware(SecurityEnforcementMiddleware)
 
 # Enable CORS strictly for configured origins (never wildcard '*' with credentials)
-_default_origins = ["http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:3000"]
+_default_origins = [
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "http://localhost:3000",
+    "https://zavran-ai.vercel.app",
+]
+_vercel_url = os.getenv("VERCEL_URL", "").strip()
+if _vercel_url:
+    _default_origins.append(f"https://{_vercel_url}")
 _env_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
@@ -2115,7 +2123,7 @@ async def _start_security_maintenance_loop():
     import os as _os
     import sys as _sys
 
-    if "pytest" in _sys.modules or _os.getenv("TESTING", "").lower() == "true":
+    if "pytest" in _sys.modules or _os.getenv("TESTING", "").lower() == "true" or _os.getenv("VERCEL"):
         return
 
     interval_seconds = max(300, int(_os.getenv("ZAVRAN_BACKUP_INTERVAL_SECONDS", "21600")))

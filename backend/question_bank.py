@@ -15,11 +15,12 @@ import logging
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 
+from backend.config import get_writable_dir
+
 logger = logging.getLogger("ZavranAI.QuestionBank")
 
 # Persistent DB Path
-DB_DIR = Path(__file__).resolve().parent / "data"
-DB_DIR.mkdir(parents=True, exist_ok=True)
+DB_DIR = get_writable_dir("backend", "data")
 DB_PATH = DB_DIR / "question_bank.db"
 
 # Similarity threshold for detecting duplicate/redundant questions (configurable)

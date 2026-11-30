@@ -40,12 +40,11 @@ except ImportError:
     Groq = None
     GROQ_AVAILABLE = False
 
-from backend.config import settings, BASE_DIR
+from backend.config import settings, BASE_DIR, get_writable_dir
 
 logger = logging.getLogger("ZavranAI.BankRAG")
 
-DATA_DIR = BASE_DIR / "backend" / "data"
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+DATA_DIR = get_writable_dir("backend", "data")
 BANK_DIR = BASE_DIR / "Bank"
 
 CHUNKS_FILE = DATA_DIR / "bank_rag_chunks.json"
@@ -84,6 +83,9 @@ class DocExtractorAgent:
     @staticmethod
     def extract_docx(file_path: Path) -> List[str]:
         """Extracts non-empty paragraphs from a DOCX file."""
+        if docx is None:
+            logger.warning("python-docx not installed; skipping DOCX extraction.")
+            return []
         if not file_path.exists():
             logger.error(f"DOCX not found: {file_path}")
             return []
@@ -95,11 +97,11 @@ class DocExtractorAgent:
     def extract_candidate_resume(file_bytes: bytes, filename: str) -> str:
         """Extracts text from uploaded candidate resume bytes (PDF, DOCX, or TXT)."""
         filename_lower = filename.lower()
-        if filename_lower.endswith(".pdf"):
+        if filename_lower.endswith(".pdf") and pymupdf is not None:
             doc = pymupdf.open(stream=file_bytes, filetype="pdf")
             text = "\n".join([page.get_text("text") for page in doc])
             return text.strip()
-        elif filename_lower.endswith(".docx"):
+        elif filename_lower.endswith(".docx") and docx is not None:
             import io
             doc = docx.Document(io.BytesIO(file_bytes))
             text = "\n".join([p.text for p in doc.paragraphs if p.text.strip()])
@@ -1018,9 +1020,16 @@ class BankRAGService:
         if loaded:
             self.is_ready = True
             logger.info(f"Bank RAG Service initialized with {len(self.indexer.chunks)} indexed chunks.")
+        elif os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+            logger.info("Running on Vercel serverless without cached Bank RAG index; skipping eager reindex on cold start.")
+            self.is_ready = False
         else:
             logger.info("No cached Bank RAG index found. Indexing Bank directory...")
-            self.reindex_bank_documents()
+            try:
+                self.reindex_bank_documents()
+            except Exception as exc:
+                logger.warning(f"Bank RAG cold-start indexing skipped: {exc}")
+                self.is_ready = False
 
     def reindex_bank_documents(self) -> Dict[str, Any]:
         """Ingests and indexes all documents from Bank/ folder."""

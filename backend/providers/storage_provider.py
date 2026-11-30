@@ -21,13 +21,12 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-from backend.config import BASE_DIR, settings
+from backend.config import BASE_DIR, settings, get_writable_dir
 from backend.services.security_crypto import decrypt_bytes, encrypt_bytes, sha256_bytes
 
 logger = logging.getLogger("ZavranAI.StorageProvider")
 
-PRIVATE_STORAGE_DIR = BASE_DIR / "backend" / "private_storage"
-PRIVATE_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+PRIVATE_STORAGE_DIR = get_writable_dir("backend", "private_storage")
 
 
 def _get_url_signing_secret() -> bytes:

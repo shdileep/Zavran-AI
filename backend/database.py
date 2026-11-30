@@ -13,7 +13,7 @@ import threading
 from typing import Optional, Dict, Any, List
 from datetime import datetime, timezone
 
-from backend.config import settings
+from backend.config import settings, get_writable_dir
 from backend.supabase_client import (
     _get_pg_pool,
     ensure_postgres_schema,
@@ -81,7 +81,7 @@ _MEDIA_COLS = (
     "size_bytes, sha256, storage_backend, deleted_at, created_at"
 )
 
-DB_DIR = os.path.join(os.path.dirname(__file__), "data")
+DB_DIR = str(get_writable_dir("backend", "data"))
 if ("pytest" in sys.modules or "unittest" in sys.modules) and not os.getenv("ZAVRAN_USE_PROD_DB"):
     DB_PATH = os.getenv("ZAVRAN_DB_PATH") or os.path.join(tempfile.gettempdir(), f"zavran_test_{os.getpid()}.db")
 else:

@@ -15,14 +15,13 @@ from pathlib import Path
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 
-from backend.config import BASE_DIR
+from backend.config import BASE_DIR, get_writable_dir
 from backend.services.security_crypto import encrypt_bytes, decrypt_bytes, sha256_bytes
 from backend.services.audit_logger import log_audit_event
 
 logger = logging.getLogger("ZavranAI.BackupRecovery")
 
-BACKUP_DIR = BASE_DIR / "backend" / "backups"
-BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+BACKUP_DIR = get_writable_dir("backend", "backups")
 
 BACKUP_TABLES = [
     "users",

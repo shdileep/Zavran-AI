@@ -4,6 +4,7 @@ from .settings import (
     BASE_DIR,
     ENV_FILE,
     load_env_file,
+    get_writable_dir,
 )
 
 __all__ = [
@@ -12,4 +13,5 @@ __all__ = [
     "BASE_DIR",
     "ENV_FILE",
     "load_env_file",
+    "get_writable_dir",
 ]

@@ -47,7 +47,10 @@ class LocalWhisperSTTProvider:
 
     def __init__(self, default_model: Optional[str] = None):
         self.models_dir = STT_MODELS_DIR
-        self.models_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            self.models_dir.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
         self.default_model = default_model or os.getenv("STT_LOCAL_MODEL", "small")
 
     def list_downloaded_models(self) -> List[str]:

@@ -1,9 +1,27 @@
 import os
+import tempfile
 from pathlib import Path
 
 # Base Directory
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 ENV_FILE = BASE_DIR / ".env"
+
+
+def get_writable_dir(*parts: str) -> Path:
+    """Return a writable directory under BASE_DIR, falling back to /tmp on read-only serverless filesystems."""
+    if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+        path = Path(tempfile.gettempdir()) / "zavran" / Path(*parts)
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    target = BASE_DIR / Path(*parts)
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        return target
+    except OSError:
+        fallback = Path(tempfile.gettempdir()) / "zavran" / Path(*parts)
+        fallback.mkdir(parents=True, exist_ok=True)
+        return fallback
 
 def load_env_file(env_path: Path = ENV_FILE):
     """Simple parser to load .env variables into os.environ if python-dotenv is not installed."""
