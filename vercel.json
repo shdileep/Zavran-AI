@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/index.py": {
-      "excludeFiles": "{fav/**,zonos3_voices/**,notebooks/**,docs/**,stitch_assets/**,tests_output/**,backend/tests/**,backend/models/**,*.png,*.jpg,*.mp3}"
+      "excludeFiles": "{fav/**,zonos3_voices/**,notebooks/**,docs/**,stitch_assets/**,tests_output/**,backend/tests/**,backend/models/stt/**,*.png,*.jpg,*.mp3}"
     }
   },
   "rewrites": [
