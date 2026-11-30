@@ -4,13 +4,14 @@
 <link rel="shortcut icon" type="image/png" href="zevaro.png">
 <link rel="apple-touch-icon" href="zevaro.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-</head><body class="bg-transparent font-body-md text-body-md text-on-surface antialiased relative min-h-screen selection:bg-slate-950-fixed-dim selection:text-slate-900"><svg class="inline-defs-container" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"></svg>
+<script src="/zavran-consent.js" defer></script>
+</head><body class="bg-[#FDFCFC] font-body-md text-body-md text-[#181B25] antialiased relative min-h-screen selection:bg-black selection:text-white"><svg class="inline-defs-container" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"></svg>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
 <style>
   @layer base {
@@ -64,36 +65,77 @@
     scroll-snap-align: end;
   }
 
-  /* Bi-directional Scroll Reveal Styles */
+  /* Bi-directional Scroll Reveal Styles (Smooth, non-janky, re-triggers every pass) */
   .scroll-reveal {
     opacity: 0;
-    transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+    transform: translate3d(0, 22px, 0) scale(0.985);
+    filter: blur(2px);
+    transition:
+      opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.78s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform, filter;
+  }
+
+  /* Element exited above viewport -> enters smoothly from top when scrolling up */
+  .scroll-reveal[data-scroll-from="top"] {
+    transform: translate3d(0, -22px, 0) scale(0.985);
+  }
+
+  /* Element exited below viewport -> enters smoothly from bottom when scrolling down */
+  .scroll-reveal[data-scroll-from="bottom"] {
+    transform: translate3d(0, 22px, 0) scale(0.985);
+  }
+
+  /* Soft optical reveal for large media frames */
+  .scroll-reveal-media {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.97);
+    transition:
+      opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: opacity, transform;
   }
 
-  /* When moving down (top to bottom): elements enter from bottom */
-  body.scroll-down .scroll-reveal {
-    transform: translateY(40px);
+  .scroll-reveal-media[data-scroll-from="top"] {
+    transform: translate3d(0, -24px, 0) scale(0.97);
   }
 
-  /* When moving up (bottom to top): elements enter from top */
-  body.scroll-up .scroll-reveal {
-    transform: translateY(-40px);
+  .scroll-reveal-media[data-scroll-from="bottom"] {
+    transform: translate3d(0, 24px, 0) scale(0.97);
   }
 
-  /* Active visible state: perfectly positioned */
-  .scroll-reveal.is-visible {
-    opacity: 1 !important;
-    transform: translateY(0) scale(1) !important;
+  /* Active visible state */
+  .scroll-reveal.is-visible,
+  .scroll-reveal-media.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
   }
 
-  /* Stagger Delays */
-  .stagger-1 { transition-delay: 0.08s; }
-  .stagger-2 { transition-delay: 0.18s; }
-  .stagger-3 { transition-delay: 0.28s; }
-  .stagger-4 { transition-delay: 0.38s; }
-  .stagger-5 { transition-delay: 0.48s; }
-  .stagger-6 { transition-delay: 0.58s; }
+  /* Subtle Stagger Delays (only applied when entering, cleared on exit for crisp reset) */
+  .scroll-reveal.is-visible.stagger-1,
+  .scroll-reveal-media.is-visible.stagger-1 { transition-delay: 0.06s; }
+  .scroll-reveal.is-visible.stagger-2,
+  .scroll-reveal-media.is-visible.stagger-2 { transition-delay: 0.13s; }
+  .scroll-reveal.is-visible.stagger-3,
+  .scroll-reveal-media.is-visible.stagger-3 { transition-delay: 0.20s; }
+  .scroll-reveal.is-visible.stagger-4,
+  .scroll-reveal-media.is-visible.stagger-4 { transition-delay: 0.27s; }
+  .scroll-reveal.is-visible.stagger-5,
+  .scroll-reveal-media.is-visible.stagger-5 { transition-delay: 0.34s; }
+  .scroll-reveal.is-visible.stagger-6,
+  .scroll-reveal-media.is-visible.stagger-6 { transition-delay: 0.41s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-reveal,
+    .scroll-reveal-media {
+      opacity: 1 !important;
+      transform: none !important;
+      filter: none !important;
+      transition: none !important;
+    }
+  }
 
   @keyframes floatSlow {
     0%, 100% { transform: translateY(0px); }
@@ -122,9 +164,193 @@
     animation: floatCard 3s ease-in-out infinite;
   }
 
+  /* Partnerships Right-to-Left Marquee */
+  @keyframes partnerMarqueeRTL {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  .partner-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: partnerMarqueeRTL 32s linear infinite;
+  }
+
+  .partner-marquee-wrap:hover .partner-marquee-track {
+    animation-play-state: paused;
+  }
+
+  /* RenoCred-inspired Expandable Card Deck */
+  .zavran-deck-card {
+    transition: flex 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                width 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 0.35s ease,
+                transform 0.35s ease;
+  }
+
+  @media (min-width: 1024px) {
+    .zavran-deck-card {
+      flex: 0 0 76px;
+      height: 510px;
+      cursor: pointer;
+    }
+    .zavran-deck-card.is-active {
+      flex: 1 1 0%;
+      cursor: default;
+    }
+    .zavran-deck-card .deck-expanded {
+      display: none;
+    }
+    .zavran-deck-card.is-active .deck-expanded {
+      display: flex;
+    }
+    .zavran-deck-card .deck-collapsed {
+      display: flex;
+    }
+    .zavran-deck-card.is-active .deck-collapsed {
+      display: none;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .zavran-deck-card .deck-collapsed {
+      display: flex;
+    }
+    .zavran-deck-card.is-active .deck-collapsed {
+      display: none;
+    }
+    .zavran-deck-card .deck-expanded {
+      display: none;
+    }
+    .zavran-deck-card.is-active .deck-expanded {
+      display: flex;
+    }
+  }
+
+  .deck-vertical-label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+
   ::-webkit-scrollbar {
     width: 8px;
   }
+  
+  /* ElevenLabs Studio Design System Tokens & Precision Aesthetics */
+  :root {
+    --el-bg: #FDFCFC;
+    --el-card-bg: #FFFFFF;
+    --el-border: #EBE8E4;
+    --el-border-subtle: #F0EEEA;
+    --el-text-main: #000000;
+    --el-text-muted: #666666;
+    --el-text-subtle: #8A8A8A;
+    --el-accent-blue: #2B7FFF;
+    --el-pill-border: #EBE8E4;
+  }
+  
+  body, html {
+    background-color: var(--el-bg) !important;
+    color: var(--el-text-main) !important;
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  
+  .font-brand {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  }
+
+  .el-card {
+    background-color: #FFFFFF;
+    border: 1px solid #EBE8E4;
+    border-radius: 20px;
+    box-shadow: 0 0 1px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.03), 0 8px 24px rgba(0, 0, 0, 0.03);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .el-card:hover {
+    border-color: #D7D2CC;
+    box-shadow: 0 0 1px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.05);
+  }
+
+  /* Exact ElevenLabs Pill Tag: outline pill badge + crisp text */
+  .el-pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 10px 2px 3px;
+    border-radius: 9999px;
+    background-color: #FFFFFF;
+    border: 1px solid #E5E5E5;
+    font-size: 13px;
+    font-weight: 400;
+    color: #4A4A4A;
+    line-height: 1.4;
+  }
+
+  .el-pill-badge .sub-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: 9999px;
+    border: 1px solid #E5E5E5;
+    font-size: 11px;
+    font-weight: 500;
+    color: #666666;
+    background-color: #FAFAFA;
+  }
+
+  .el-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 24px;
+    border-radius: 9999px;
+    background-color: #000000;
+    color: #FFFFFF !important;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  .el-btn-primary:hover {
+    background-color: #222222;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  }
+
+  .el-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 22px;
+    border-radius: 9999px;
+    background-color: #FFFFFF;
+    color: #000000 !important;
+    border: 1px solid #E5E5E5;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    transition: all 0.2s ease;
+  }
+
+  .el-btn-secondary:hover {
+    background-color: #F8F7F6;
+    border-color: #D4D4D4;
+  }
+
+  .el-timeline-track {
+    background: #FDFCFC;
+    border: 1px solid #EBE8E4;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
   ::-webkit-scrollbar-thumb {
     background: rgba(0,0,0,0.2);
     border-radius: 4px;
@@ -241,43 +467,43 @@
 <!-- Interactive Dynamic Living WebGL Shader Background -->
 <!-- Clean Minimal Background -->
 <!-- Sticky Frosted Glass Navigation Header -->
-<header class="fixed top-0 left-0 right-0 w-full z-50 bg-white/70 backdrop-blur-xl border-b border-slate-900/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.03)] transition-all">
+<header class="fixed top-0 left-0 right-0 w-full z-50 bg-[#FDFCFC]/90 backdrop-blur-md border-b border-[#EBE8E4] transition-all duration-300">
 <div class="h-20 w-full px-gutter md:px-margin-tablet lg:px-margin flex items-center justify-between">
 <div class="flex items-center gap-space-md">
-<a class="flex items-center gap-space-sm group" data-path="product" href="#product">
-<img alt="Zavran AI Logo" class="w-8 h-8 rounded-lg object-contain transition-transform group-hover:scale-105" src="zevaro.png">
-<span class="font-headline-sm text-headline-sm text-on-surface tracking-tight group-hover:text-slate-900 transition-colors">Zavran AI</span>
+<a class="flex items-center gap-2 group" data-path="product" href="#product">
+<img alt="Zavran AI Logo" class="w-7 h-7 rounded-lg object-contain transition-transform group-hover:scale-105" src="zevaro.png">
+<span class="font-brand text-[21px] font-semibold text-black tracking-[-0.03em] group-hover:opacity-80 transition-opacity">Zavran AI</span>
 
 </a>
 
 </div>
-<nav class="hidden lg:flex items-center gap-space-lg" id="desktop-nav">
-<a class="nav-link font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-all duration-200" data-section="how-it-works" href="#how-it-works">How It Works</a>
-<a class="nav-link font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-all duration-200" data-section="for-candidates" href="#for-candidates">For Candidates</a>
-<a class="nav-link font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-all duration-200" data-section="for-companies" href="#for-companies">For Companies</a>
-<a class="nav-link font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-all duration-200" data-section="intelligence" href="#intelligence">Intelligence</a>
+<nav class="hidden lg:flex items-center gap-8" id="desktop-nav">
+<a class="nav-link font-brand text-[13px] font-medium text-[#555555] hover:text-black transition-colors" data-section="solutions" href="#solutions">Solutions</a>
+<a class="nav-link font-brand text-[13px] font-medium text-[#555555] hover:text-black transition-colors" data-section="how-it-works" href="#how-it-works">How It Works</a>
+<a class="nav-link font-brand text-[13px] font-medium text-[#555555] hover:text-black transition-colors" data-section="for-companies" href="#for-companies">For Companies</a>
+<a class="nav-link font-brand text-[13px] font-medium text-[#555555] hover:text-black transition-colors" data-section="stories" href="#stories">Stories</a>
 </nav>
 <div class="hidden md:flex items-center gap-space-md">
-<a class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-slate-950 text-white font-label-lg text-label-lg shadow-sm hover:bg-slate-900 hover:-translate-y-0.5 transition-all duration-200" data-path="get-started" href="role-selection.html">
-<span class="">Get Started</span>
+<a class="el-btn-primary" data-path="get-started" href="role-selection.html">
+<span>Get Started</span>
 <span class="material-symbols-outlined text-sm leading-none">arrow_forward</span>
 </a>
 </div>
 <div class="flex items-center gap-space-sm lg:hidden">
-<a class="hidden sm:inline-flex items-center px-space-md py-space-sm rounded-lg bg-slate-950 text-white font-label-md text-label-md shadow-sm" href="role-selection.html">Get Started</a>
-<button id="mobile-menu-btn" aria-label="Toggle Navigation" class="p-space-sm rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-slate-100 transition-colors focus:outline-none" type="button">
+<a class="hidden sm:inline-flex items-center px-4 py-2 rounded-full bg-black text-white text-xs font-medium shadow-sm" href="role-selection.html">Get Started</a>
+<button id="mobile-menu-btn" aria-label="Toggle Navigation" class="p-2 rounded-lg text-neutral-600 hover:text-black hover:bg-neutral-100 transition-colors focus:outline-none" type="button">
 <span class="material-symbols-outlined" id="mobile-menu-icon">menu</span>
 </button>
 </div>
 </div>
 <!-- Mobile Dropdown Menu -->
 <div id="mobile-menu-dropdown" class="hidden lg:hidden w-full bg-white/95 backdrop-blur-xl border-b border-slate-900/[0.08] shadow-lg px-gutter py-4 flex-col gap-3">
-  <a class="mobile-nav-link py-2 font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface" href="#how-it-works">How It Works</a>
-  <a class="mobile-nav-link py-2 font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface" href="#for-candidates">For Candidates</a>
-  <a class="mobile-nav-link py-2 font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface" href="#for-companies">For Companies</a>
-  <a class="mobile-nav-link py-2 font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface" href="#intelligence">Intelligence</a>
+  <a class="mobile-nav-link py-2 text-sm font-medium text-neutral-600 hover:text-black" href="#solutions">Solutions</a>
+  <a class="mobile-nav-link py-2 text-sm font-medium text-neutral-600 hover:text-black" href="#how-it-works">How It Works</a>
+  <a class="mobile-nav-link py-2 text-sm font-medium text-neutral-600 hover:text-black" href="#for-companies">For Companies</a>
+  <a class="mobile-nav-link py-2 text-sm font-medium text-neutral-600 hover:text-black" href="#stories">Stories</a>
   <div class="pt-2 border-t border-slate-100 flex gap-2">
-    <a class="w-full text-center py-2.5 rounded-lg bg-slate-950 text-white font-label-md text-label-md shadow-sm" href="role-selection.html">Get Started</a>
+    <a class="w-full text-center py-2.5 rounded-full bg-black text-white text-xs font-medium shadow-sm" href="role-selection.html">Get Started</a>
   </div>
 </div>
 </header>
@@ -290,736 +516,557 @@
 
 <div class="max-w-[1440px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center relative z-10">
 <!-- Left Hero Column -->
-<div class="lg:col-span-6 flex flex-col gap-space-lg">
-<!-- H1 Headline -->
-<h1 class="font-display-xl text-display-xl tracking-tight text-on-surface drop-shadow-[0_1px_1px_rgba(255,255,255,0.8)]">
-  Master the <span class="text-slate-950 underline decoration-slate-300 underline-offset-4">interview</span> before it happens.
+<div class="lg:col-span-6 flex flex-col gap-5 sm:gap-6">
+<!-- ElevenLabs Exact Pill Tag Format -->
+<div class="inline-flex items-center gap-2 scroll-reveal stagger-1">
+  <div class="el-pill-badge">
+    <span class="sub-pill">Popular</span>
+    <span class="font-brand font-normal text-xs text-[#555555]">AI Mock Interview 3.0</span>
+  </div>
+</div>
+
+<!-- ElevenLabs Signature H1: Bold first part, light/muted second part -->
+<h1 class="scroll-reveal stagger-2 font-brand text-4xl sm:text-5xl lg:text-[56px] tracking-[-0.035em] text-[#000000] font-bold leading-[1.08]">
+  Master Every Interview <span class="font-normal text-[#8A8A8A]">Unlock Your Potential</span>
 </h1>
-<!-- Subhead -->
-<p class="font-body-lg text-body-lg text-on-surface-variant max-w-xl leading-relaxed">
-  Simulate high-stakes technical, behavioral, and leadership interviews with dynamic AI evaluation tuned strictly to top-tier technology and Fortune 500 calibration standards.
+
+<!-- ElevenLabs Signature Paragraph: Clean, muted, modern -->
+<p class="scroll-reveal stagger-3 font-brand text-base sm:text-lg text-[#666666] max-w-xl leading-relaxed font-normal">
+  Meet Zavran — practice with an AI interviewer, tackle role-specific questions, and uncover your strengths through comprehensive performance evaluations
 </p>
-<!-- CTA Cluster -->
-<div class="flex flex-wrap items-center gap-space-md pt-space-xs">
-<a class="inline-flex items-center gap-space-sm px-space-xl py-space-md rounded-xl bg-slate-950 text-white font-label-lg text-label-lg shadow-sm hover:bg-slate-900 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200" data-path="get-started" href="role-selection.html">
-  <span>Get Started</span>
-  <span class="material-symbols-outlined text-sm leading-none">arrow_forward</span>
-</a>
-<a class="inline-flex items-center gap-space-sm px-space-lg py-space-md rounded-xl bg-white/80 backdrop-blur-md text-on-surface border border-slate-900/[0.08] hover:bg-white shadow-sm transition-all duration-200" href="#how-it-works">
-  <span class="material-symbols-outlined text-slate-800" style="font-variation-settings: 'FILL' 1;">play_circle</span>
-  <span class="font-label-lg text-label-lg">How It Works</span>
-</a>
-</div>
+
+<!-- ElevenLabs Style Pill CTA Buttons -->
+<div class="scroll-reveal stagger-4 flex flex-wrap items-center gap-3 pt-2">
+  <a class="el-btn-primary font-brand" data-path="get-started" href="role-selection.html">
+    <span>Start interview free</span>
+  </a>
 </div>
 
-<!-- Right Hero Column: Ultra-Clean Silicon Valley Visual (Image 2 style with mock.png) -->
-<div class="lg:col-span-6 relative flex items-center justify-center pt-6 lg:pt-0 w-full">
-  <div class="relative w-full max-w-[480px] flex flex-col items-center justify-center">
+<!-- Trust & Feature Micro Badges (Exact ElevenLabs style) -->
+<div class="scroll-reveal stagger-5 flex flex-col gap-2 pt-2 text-[#666666] text-xs font-normal">
+  <div class="flex items-center gap-2">
+    <span class="material-symbols-outlined text-[15px] text-[#666666]">check_circle</span>
+    <span>Interactive AI interview sessions</span>
+  </div>
+  <div class="flex items-center gap-2">
+    <span class="material-symbols-outlined text-[15px] text-[#666666]">check_circle</span>
+    <span>No credit card required, start immediately</span>
+  </div>
+  <div class="flex items-center gap-2">
+    <span class="material-symbols-outlined text-[15px] text-[#666666]">check_circle</span>
+    <span>Personalized scoring rubrics and feedback</span>
+  </div>
+</div>
+
+</div>
+
+<!-- Right Hero Column: ElevenLabs Studio Signature Dark Card Collage with User's Images -->
+<div class="lg:col-span-6 relative flex flex-col items-center justify-center pt-6 lg:pt-0 w-full">
+  <div class="scroll-reveal-media stagger-2 relative w-full max-w-[550px] aspect-square rounded-[28px] sm:rounded-[36px] bg-[#111215] p-5 sm:p-7 flex flex-col justify-between overflow-hidden shadow-2xl border border-neutral-800">
     
-    <!-- Warm Background Sun Halo -->
-    <div class="absolute w-64 h-64 sm:w-80 sm:h-80 md:w-92 md:h-92 rounded-full bg-gradient-to-tr from-amber-400 to-amber-200 -top-2 left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-8 -z-10 opacity-90 pointer-events-none"></div>
-
-    <!-- Floating Top-Left Question Thought Bubble -->
-    <div class="absolute -top-4 left-2 sm:-top-8 sm:left-4 z-20 animate-float-slow">
-      <div class="relative bg-slate-900 text-white rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 shadow-lg flex items-center gap-2 border border-slate-700">
-        <span class="font-display-xl text-sm sm:text-base font-bold text-amber-400 leading-none">?</span>
-        <span class="font-label-mono text-[11px] sm:text-xs font-semibold text-slate-100" id="hero-bubble-text">System Design</span>
-        <!-- Speech bubble arrow -->
-        <div class="absolute -bottom-1.5 left-4 w-3 h-3 bg-slate-900 rotate-45 border-r border-b border-slate-700"></div>
+    <!-- Top Row of Collage Cards -->
+    <div class="grid grid-cols-12 gap-3 sm:gap-3.5 relative z-10 w-full">
+      <!-- Card 1: AI Mock Interview Session (Real Candidate Practice) -->
+      <div class="col-span-7 relative rounded-[20px] overflow-hidden bg-neutral-900 border border-neutral-700/60 shadow-lg group">
+        <img alt="AI Mock Interview Practice" class="w-full h-44 sm:h-52 object-cover transition-transform duration-700 ease-out group-hover:scale-105" src="fav/Modern Podcast Workspace with Audio Waveform.png">
       </div>
-    </div>
 
-    <!-- Floating Top-Right AI Badge -->
-    <div class="absolute -top-3 right-2 sm:-top-6 sm:right-4 z-20 animate-float-medium">
-      <div class="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 shadow-lg flex items-center justify-center border-2 border-white">
-        <span class="material-symbols-outlined text-2xl sm:text-3xl text-white">smart_toy</span>
-      </div>
-    </div>
-
-    <!-- Central Hero Character Image (mock.png) -->
-    <div class="relative z-10 w-full max-w-[300px] sm:max-w-[420px] flex justify-center">
-      <img alt="Interactive Candidate Mockup" class="w-full h-auto object-contain drop-shadow-xl" src="mock.png">
-    </div>
-
-    <!-- Floating Bottom-Right Rating / Evaluation Card (Clean, Zero Emojis) -->
-    <div class="relative sm:absolute sm:-bottom-6 sm:-right-2 -mt-6 sm:mt-0 z-20 w-full sm:w-[310px] max-w-[320px] animate-float-card">
-      <div class="bg-white/95 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-slate-200/90 flex flex-col gap-3">
-        
-        <!-- Header row -->
-        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-          <span class="font-label-mono text-[10px] uppercase font-bold text-slate-500">Live AI Evaluation</span>
-          <span class="font-label-mono text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Active</span>
+      <!-- Card 2: AI Evaluator Interaction -->
+      <div class="col-span-5 flex flex-col gap-2.5 sm:gap-3">
+        <div class="relative rounded-[20px] overflow-hidden bg-neutral-900 border border-neutral-700/60 shadow-lg group flex-1">
+          <img alt="AI Interview Evaluation" class="w-full h-24 sm:h-28 object-cover transition-transform duration-700 ease-out group-hover:scale-105" src="fav/Corporate Conversation with Neon Sound Waves.png">
         </div>
+        <div class="relative rounded-[18px] overflow-hidden bg-neutral-900 border border-neutral-700/60 shadow-lg group h-16 sm:h-20">
+          <img alt="Candidate Interactive Round" class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" src="fav/Futuristic Teal Office Workstation.png">
+        </div>
+      </div>
+    </div>
 
-        <!-- Rating Item 1 -->
-        <div class="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-100">
-          <div class="flex items-center gap-2 flex-1">
-            <span class="w-5 h-5 rounded-full bg-slate-950 text-white flex items-center justify-center font-bold text-[10px] shrink-0">1</span>
-            <div class="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
-              <div class="h-full bg-slate-950 rounded-full" style="width: 96%"></div>
-            </div>
+    <!-- Bottom Row of Collage Cards -->
+    <div class="grid grid-cols-12 gap-3 sm:gap-3.5 relative z-10 w-full mt-3">
+      <!-- Card 3: In-Person / Panel Interview Simulation -->
+      <div class="col-span-8 relative rounded-[20px] overflow-hidden bg-neutral-900 border border-neutral-700/60 shadow-lg group">
+        <img alt="Executive Mock Interview" class="w-full h-36 sm:h-44 object-cover transition-transform duration-700 ease-out group-hover:scale-105" src="fav/Professional Office Interview Conversation (1).png">
+      </div>
+
+      <!-- Card 4: Playable Interactive CTA Card (ElevenLabs Signature "See it in action") -->
+      <a href="role-selection.html" class="col-span-4 rounded-[20px] bg-white text-black p-3.5 sm:p-4 flex flex-col justify-between shadow-xl hover:bg-neutral-100 transition-all group">
+        <div class="flex items-center justify-between">
+          <div class="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center group-hover:scale-110 transition-transform shadow-sm">
+            <span class="material-symbols-outlined text-base">play_arrow</span>
           </div>
-          <span class="font-label-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 shrink-0" id="metric-score-1">96% Pass</span>
         </div>
+        <div>
+          <div class="text-xs font-bold leading-tight text-black">See it in action</div>
+          <div class="text-[10px] text-neutral-500 mt-0.5">Start AI Interview</div>
+        </div>
+      </a>
+    </div>
 
-        <!-- Rating Item 2 -->
-        <div class="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-slate-50 border border-slate-100">
-          <div class="flex items-center gap-2 flex-1">
-            <span class="w-5 h-5 rounded-full bg-slate-950 text-white flex items-center justify-center font-bold text-[10px] shrink-0">2</span>
-            <div class="h-2 w-full bg-slate-200 rounded-full overflow-hidden">
-              <div class="h-full bg-slate-800 rounded-full" style="width: 92%"></div>
-            </div>
+  </div>
+</div>
+</div>
+</section>
+<!-- SECTION 2: USE-CASE BENTO GRID (ElevenLabs Editorial Pattern) -->
+<section class="w-full px-gutter md:px-margin-tablet lg:px-margin py-16 md:py-24 bg-[#FDFCFC] border-t border-[#EBE8E4]" id="solutions">
+  <div class="max-w-[1280px] mx-auto w-full flex flex-col gap-12">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <div class="max-w-2xl scroll-reveal">
+        <span class="font-brand text-xs font-semibold uppercase tracking-[0.08em] text-[#8A8A8A]">Built for Every Stage</span>
+        <h2 class="font-brand text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.03em] text-black mt-2 leading-[1.12]">
+          Trusted by candidates and hiring teams <span class="font-normal text-[#8A8A8A]">worldwide</span>
+        </h2>
+      </div>
+      <p class="scroll-reveal stagger-1 font-brand text-base text-[#666666] max-w-md leading-relaxed">
+        Whether you are preparing for your first internship or calibrating senior hiring loops, our AI adapts to your exact interview bar.
+      </p>
+    </div>
+
+    <!-- Asymmetric Bento Grid (Matching ElevenLabs Showcase Pattern) -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
+      <!-- Left Column (3 cols on md+) -->
+      <div class="md:col-span-3 flex flex-col gap-4 sm:gap-5">
+        <!-- Card 1: Warm Blue-to-Terracotta Gradient -->
+        <a href="role-selection.html" class="scroll-reveal stagger-1 group relative rounded-[24px] overflow-hidden aspect-square flex flex-col justify-between p-6 text-white shadow-sm hover:shadow-xl transition-all duration-300" style="background: linear-gradient(135deg, #5B86E5 0%, #8E6E7D 52%, #C96A4B 100%);">
+          <!-- Geometric rounded-square watermark -->
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20">
+            <div class="w-36 h-36 rounded-[36px] border border-white/80 rotate-12 group-hover:rotate-6 transition-transform duration-500"></div>
           </div>
-          <span class="font-label-mono text-xs font-bold text-slate-900 bg-slate-200/80 px-2 py-0.5 rounded shrink-0" id="metric-score-2">92% Clarity</span>
-        </div>
+          <div class="relative z-10 flex items-center justify-between">
+            <span class="font-brand text-xs font-semibold uppercase tracking-wider bg-white/15 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">Candidates</span>
+            <span class="material-symbols-outlined text-lg opacity-80 group-hover:translate-x-0.5 transition-transform">arrow_outward</span>
+          </div>
+          <div class="relative z-10">
+            <div class="font-brand text-lg font-bold tracking-tight mb-1">Technical &amp; Behavioral</div>
+            <p class="font-brand text-xs text-white/90 leading-relaxed">Practice structured mock interviews with adaptive follow-up questions.</p>
+          </div>
+        </a>
+        <!-- Subtle Asymmetric Spacer Tile -->
+        <div class="hidden md:block rounded-[24px] bg-[#F5F4F2] border border-[#EBE8E4]/60 h-28 scroll-reveal stagger-2"></div>
+      </div>
 
+      <!-- Center Featured Square Card (6 cols on md+) -->
+      <div class="md:col-span-6">
+        <a href="role-selection.html" class="scroll-reveal-media stagger-2 group relative rounded-[28px] overflow-hidden h-full min-h-[340px] md:min-h-[420px] flex flex-col justify-end p-8 text-white shadow-md hover:shadow-2xl transition-all duration-300" style="background: linear-gradient(145deg, #9B9AE6 0%, #7F7FD5 45%, #86A8E7 100%);">
+          <!-- Geometric rounded-square watermark -->
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-25">
+            <div class="w-56 h-56 rounded-[52px] border border-white/80 group-hover:scale-105 transition-transform duration-500"></div>
+          </div>
+          <div class="relative z-10">
+            <p class="font-brand text-base sm:text-lg font-medium text-white leading-snug max-w-md">
+              Built for university placements, career transitions, and high-bar interview preparation.
+            </p>
+          </div>
+        </a>
+      </div>
+
+      <!-- Right Column (3 cols on md+) -->
+      <div class="md:col-span-3 flex flex-col gap-4 sm:gap-5">
+        <!-- Subtle Asymmetric Spacer Tile -->
+        <div class="hidden md:block rounded-[24px] bg-[#F5F4F2] border border-[#EBE8E4]/60 h-28 scroll-reveal stagger-2"></div>
+        <!-- Card 3: Teal-to-Sand Gradient -->
+        <a href="#for-companies" class="scroll-reveal stagger-3 group relative rounded-[24px] overflow-hidden aspect-square flex flex-col justify-between p-6 text-white shadow-sm hover:shadow-xl transition-all duration-300" style="background: linear-gradient(135deg, #2D8A9E 0%, #7CA5B2 55%, #C9B3A5 100%);">
+          <!-- Geometric rounded-square watermark -->
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none opacity-20">
+            <div class="w-36 h-36 rounded-[36px] border border-white/80 -rotate-12 group-hover:-rotate-6 transition-transform duration-500"></div>
+          </div>
+          <div class="relative z-10 flex items-center justify-between">
+            <span class="font-brand text-xs font-semibold uppercase tracking-wider bg-white/15 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">Enterprise</span>
+            <span class="material-symbols-outlined text-lg opacity-80 group-hover:translate-x-0.5 transition-transform">arrow_outward</span>
+          </div>
+          <div class="relative z-10">
+            <div class="font-brand text-lg font-bold tracking-tight mb-1">Hiring Teams</div>
+            <p class="font-brand text-xs text-white/90 leading-relaxed">Standardized first-round screening and structured candidate scorecards.</p>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3: CANDIDATE INTERVIEW EXPERIENCE (Featuring Image 3) -->
+<div id="for-candidates"></div>
+<section class="w-full px-gutter md:px-margin-tablet lg:px-margin py-16 md:py-24 bg-white border-t border-[#EBE8E4]" id="how-it-works">
+  <div class="max-w-[1280px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+    <!-- Left Editorial Steps -->
+    <div class="lg:col-span-5 flex flex-col gap-7">
+      <div class="scroll-reveal">
+        <span class="font-brand text-xs font-semibold uppercase tracking-[0.08em] text-[#8A8A8A]">How It Works</span>
+        <h2 class="font-brand text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-black mt-2 leading-[1.12]">
+          Practice like it’s the <span class="font-normal text-[#8A8A8A]">actual interview</span>
+        </h2>
+        <p class="font-brand text-base text-[#666666] mt-4 leading-relaxed">
+          From role selection to structured feedback, every mock session mirrors a genuine conversation with an experienced interviewer.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <div class="scroll-reveal stagger-1 p-4 rounded-2xl bg-[#FDFCFC] border border-[#EBE8E4] flex items-start gap-4">
+          <span class="w-7 h-7 rounded-full bg-black text-white font-brand text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <div>
+            <h3 class="font-brand text-sm font-semibold text-black">Choose your target role</h3>
+            <p class="font-brand text-xs text-[#666666] mt-1 leading-relaxed">Select behavioral, product, leadership, or technical rounds calibrated to your experience level.</p>
+          </div>
+        </div>
+        <div class="scroll-reveal stagger-2 p-4 rounded-2xl bg-[#FDFCFC] border border-[#EBE8E4] flex items-start gap-4">
+          <span class="w-7 h-7 rounded-full bg-black text-white font-brand text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <div>
+            <h3 class="font-brand text-sm font-semibold text-black">Converse naturally with AI</h3>
+            <p class="font-brand text-xs text-[#666666] mt-1 leading-relaxed">Respond by voice or text while the AI interviewer asks relevant follow-up questions based on your answers.</p>
+          </div>
+        </div>
+        <div class="scroll-reveal stagger-3 p-4 rounded-2xl bg-[#FDFCFC] border border-[#EBE8E4] flex items-start gap-4">
+          <span class="w-7 h-7 rounded-full bg-black text-white font-brand text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <div>
+            <h3 class="font-brand text-sm font-semibold text-black">Review your detailed report</h3>
+            <p class="font-brand text-xs text-[#666666] mt-1 leading-relaxed">Get clear rubric scores, strengths, gaps, and actionable next steps saved across all your devices.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="scroll-reveal stagger-4">
+        <a class="el-btn-primary font-brand" href="role-selection.html">
+          <span>Start interview free</span>
+        </a>
       </div>
     </div>
 
-  </div>
-</div>
-</div>
-</section>
-<!-- SECTION 2: THE PROBLEM -->
-<section class="snap-section w-full px-gutter md:px-margin-tablet lg:px-margin py-8 md:py-12 bg-white/50 backdrop-blur-lg border-y border-slate-900/[0.05]" id="problem">
-<div class="max-w-[1440px] mx-auto w-full flex flex-col gap-space-xl">
-<div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md border-b border-slate-900/[0.08] pb-space-lg">
-<div class="flex flex-col gap-space-xs max-w-2xl">
-
-<h2 class="font-headline-lg text-headline-lg text-on-surface">The Broken Feedback Loop of Modern Interviews</h2>
-</div>
-<p class="font-body-md text-body-md text-on-surface-variant max-w-md leading-relaxed">
-              Conventional preparation leaves elite candidates operating in the dark, leading to erratic performance spikes and critical evaluation misalignments.
-            </p>
-</div>
-<!-- Asymmetrical 4-Card Narrative Breakdown -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-md">
-<!-- Card 1 -->
-<div class="p-space-lg rounded-2xl bg-white/75 scroll-reveal  stagger-1 backdrop-blur-md border border-slate-900/[0.08] shadow-[0_4px_20px_rgba(0,0,0,0.02)] flex flex-col justify-between hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 scroll-reveal stagger-1">
-<div class="flex flex-col gap-space-sm">
-<span class="font-label-mono text-label-mono text-slate-800 font-bold"></span>
-<h3 class="font-headline-sm text-headline-sm text-on-surface">Fragile Confidence</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-                  Rehearsing static prompts without high-pressure cognitive interrupts produces a deceptive veneer of readiness that collapses under real interviewer cross-examination.
-                </p>
-</div>
-<div class="pt-space-md mt-space-sm border-t border-slate-900/[0.06] flex items-center text-outline font-label-mono text-label-mono">
-<span class="">Synthetic Bias</span>
-</div>
-</div>
-<!-- Card 2 -->
-<div class="p-space-lg rounded-2xl bg-white/75 scroll-reveal  stagger-2 backdrop-blur-md border border-slate-900/[0.08] shadow-[0_4px_20px_rgba(0,0,0,0.02)] flex flex-col justify-between hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 scroll-reveal stagger-1">
-<div class="flex flex-col gap-space-sm">
-<span class="font-label-mono text-label-mono text-slate-900 font-bold"></span>
-<h3 class="font-headline-sm text-headline-sm text-on-surface">Inflexible Question Banks</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-                  Fixed question scripts fail to follow unexpected design tangents or probe anomalous edge cases, leaving technical blindspots completely unexamined.
-                </p>
-</div>
-<div class="pt-space-md mt-space-sm border-t border-slate-900/[0.06] flex items-center text-outline font-label-mono text-label-mono">
-<span class="">Branching Failure</span>
-</div>
-</div>
-<!-- Card 3 -->
-<div class="p-space-lg rounded-2xl bg-white/75 scroll-reveal  stagger-3 backdrop-blur-md border border-slate-900/[0.08] shadow-[0_4px_20px_rgba(0,0,0,0.02)] flex flex-col justify-between hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 scroll-reveal stagger-1">
-<div class="flex flex-col gap-space-sm">
-<span class="font-label-mono text-label-mono text-slate-800 font-bold"></span>
-<h3 class="font-headline-sm text-headline-sm text-on-surface">Polite Human Feedback</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-                  Human peer mocks suffer from social pleasantry decay. Assessors deliver polite, generalized reassurance rather than line-level, uncomfortable technical dissection.
-                </p>
-</div>
-<div class="pt-space-md mt-space-sm border-t border-slate-900/[0.06] flex items-center text-outline font-label-mono text-label-mono">
-<span class="">Social Friction</span>
-</div>
-</div>
-<!-- Card 4 (Highlighted) -->
-<div class="p-space-lg rounded-2xl bg-gradient-to-b scroll-reveal  stagger-4 from-white/90 to-white/70 backdrop-blur-md border border-slate-700/25 shadow-[0_4px_20px_rgba(113,42,226,0.06)] flex flex-col justify-between hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
-<div class="flex flex-col gap-space-sm">
-<span class="font-label-mono text-label-mono text-error font-bold"></span>
-<h3 class="font-headline-sm text-headline-sm text-on-surface">300+ Lost Eng Hours</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-                  Enterprise engineering teams burn over 300 senior engineering hours per single hire on inconclusive early-stage screens that neural automation solves instantly.
-                </p>
-</div>
-<div class="pt-space-md mt-space-sm border-t border-slate-900/[0.06] flex items-center justify-between text-error font-label-mono text-label-mono">
-<span class="">Pipeline Friction</span>
-<span class="material-symbols-outlined text-sm">trending_down</span>
-</div>
-</div>
-</div>
-</div>
-</section>
-<!-- SECTION 3: THE ZAVERAN AI SOLUTION -->
-<section class="snap-section w-full px-gutter md:px-margin-tablet lg:px-margin py-8 md:py-12" id="solution">
-<div class="max-w-[1440px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
-<!-- Left Editorial Pitch -->
-<div class="lg:col-span-5 flex flex-col gap-space-md">
-
-<h2 class="font-headline-lg text-headline-lg text-on-surface">
-              Multidimensional Neural Evaluation
-            </h2>
-<p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
-              Zavran deconstructs candidate interaction across four real-time cognitive dimensions, replacing gut instinct with mathematical precision.
-            </p>
-
-<!-- Metric Highlight Card -->
-<div class="p-space-md rounded-xl bg-white/75 backdrop-blur-md border border-slate-900/[0.08] shadow-sm flex items-center gap-space-md hover:border-slate-900/[0.14] transition-all scroll-reveal stagger-1">
-<div class="w-12 h-12 rounded-lg bg-surface-container-high/80 flex items-center justify-center text-slate-800 shadow-xs">
-<span class="material-symbols-outlined text-2xl">analytics</span>
-</div>
-<div>
-<div class="font-headline-sm text-headline-sm text-on-surface font-semibold">0.02s Sub-Word Inference</div>
-<div class="font-body-sm text-body-sm text-on-surface-variant">Continuous acoustic frequency &amp; reasoning vector analysis.</div>
-</div>
-</div>
-</div>
-<!-- Right Interactive Dynamic Dimension Meters -->
-<div class="lg:col-span-7 flex flex-col gap-space-md">
-<!-- Dimension 1 -->
-<div class="p-space-md rounded-xl bg-white/75 backdrop-blur-md border border-slate-900/[0.08] shadow-sm flex flex-col gap-space-xs hover:border-slate-900/[0.14] hover:shadow-md transition-all scroll-reveal stagger-1">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-slate-800">terminal</span>
-<span class="font-headline-sm text-headline-sm text-on-surface">Technical Rigor</span>
-</div>
-<span class="font-label-mono text-label-mono text-slate-800 font-bold score-val" data-target="96">96%</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-                Analyzes algorithmic complexity, boundary invariants, lockless concurrency primitives, and edge-case mitigation.
-              </p>
-<div class="w-full h-2 bg-slate-900/[0.06] rounded-full overflow-hidden mt-1">
-<div class="h-full bg-slate-800 rounded-full dynamic-bar transition-all duration-1000 ease-out" data-width="96%" style="width: 96%;"></div>
-</div>
-</div>
-<!-- Dimension 2 -->
-<div class="p-space-md rounded-xl bg-white/75 backdrop-blur-md border border-slate-900/[0.08] shadow-sm flex flex-col gap-space-xs hover:border-slate-900/[0.14] hover:shadow-md transition-all scroll-reveal stagger-1">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-slate-900">account_tree</span>
-<span class="font-headline-sm text-headline-sm text-on-surface">System Architecture &amp; Trade-Offs</span>
-</div>
-<span class="font-label-mono text-label-mono text-slate-900 font-bold score-val" data-target="93">93%</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-                Evaluates distributed partitioning, consensus isolation, database sharding strategies, and asynchronous queues.
-              </p>
-<div class="w-full h-2 bg-slate-900/[0.06] rounded-full overflow-hidden mt-1">
-<div class="h-full bg-slate-950 rounded-full dynamic-bar transition-all duration-1000 ease-out" data-width="93%" style="width: 93%;"></div>
-</div>
-</div>
-<!-- Dimension 3 -->
-<div class="p-space-md rounded-xl bg-white/75 backdrop-blur-md border border-slate-900/[0.08] shadow-sm flex flex-col gap-space-xs hover:border-slate-900/[0.14] hover:shadow-md transition-all scroll-reveal stagger-1">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-slate-800">graphic_eq</span>
-<span class="font-headline-sm text-headline-sm text-on-surface">Acoustic &amp; Vocal Presence</span>
-</div>
-<span class="font-label-mono text-label-mono text-slate-800 font-bold score-val" data-target="88">88%</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-                Quantifies filler word density, vocal cadence stability, pause intentionality, and executive pitch resonance.
-              </p>
-<div class="w-full h-2 bg-slate-900/[0.06] rounded-full overflow-hidden mt-1">
-<div class="h-full bg-slate-900 rounded-full dynamic-bar transition-all duration-1000 ease-out" data-width="88%" style="width: 88%;"></div>
-</div>
-</div>
-<!-- Dimension 4 -->
-<div class="p-space-md rounded-xl bg-white/75 backdrop-blur-md border border-slate-900/[0.08] shadow-sm flex flex-col gap-space-xs hover:border-slate-900/[0.14] hover:shadow-md transition-all scroll-reveal stagger-1">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-on-surface">dynamic_feed</span>
-<span class="font-headline-sm text-headline-sm text-on-surface">Adaptive Stress Resistance</span>
-</div>
-<span class="font-label-mono text-label-mono text-on-surface font-bold score-val" data-target="91">91%</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant">
-                Injects emergent architectural failure scenarios dynamically to probe pivot speed and logical resilience under duress.
-              </p>
-<div class="w-full h-2 bg-slate-900/[0.06] rounded-full overflow-hidden mt-1">
-<div class="h-full bg-gradient-to-r from-tertiary to-secondary rounded-full dynamic-bar transition-all duration-1000 ease-out" data-width="91%" style="width: 91%;"></div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<!-- SECTION 4: HOW IT WORKS -->
-<section class="snap-section w-full px-gutter md:px-margin-tablet lg:px-margin py-8 md:py-12 bg-white/50 backdrop-blur-lg border-y border-slate-900/[0.05]" id="how-it-works">
-<div class="max-w-[1440px] mx-auto w-full flex flex-col gap-space-xl">
-<div class="flex flex-col gap-space-xs text-center items-center max-w-2xl mx-auto">
-
-<h2 class="font-headline-lg text-headline-lg text-on-surface">Precision Synthesis Architecture</h2>
-<p class="font-body-md text-body-md text-on-surface-variant">
-              From first role calibration to iterative benchmark telemetry, every stage mirrors elite executive hiring loops.
-            </p>
-</div>
-<!-- 6-Step Matrix -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
-<!-- Step 1 -->
-<div class="step-card group scroll-reveal  stagger-1 p-space-lg rounded-2xl bg-white/75 backdrop-blur-md border border-slate-900/[0.08] hover:border-slate-700/40 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 scroll-reveal stagger-2">
-<div class="flex items-center justify-between pb-space-sm border-b border-slate-900/[0.06]">
-<span class="font-label-mono text-label-mono text-slate-800 font-bold"></span>
-<span class="material-symbols-outlined text-slate-800 text-xl group-hover:scale-110 transition-transform">tune</span>
-</div>
-<h3 class="font-headline-sm text-headline-sm text-on-surface pt-space-sm">Calibrate Seniority Level</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant pt-space-xs">
-                Tune target expectations from L4 senior individual contributor to Staff+, Director, or VP of Engineering benchmarks.
-              </p>
-</div>
-<!-- Step 2 -->
-<div class="step-card group scroll-reveal  stagger-1 p-space-lg rounded-2xl bg-white/75 backdrop-blur-md border border-slate-900/[0.08] hover:border-slate-900/40 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 scroll-reveal stagger-2">
-<div class="flex items-center justify-between pb-space-sm border-b border-slate-900/[0.06]">
-<span class="font-label-mono text-label-mono text-slate-900 font-bold"></span>
-<span class="material-symbols-outlined text-slate-900 text-xl group-hover:scale-110 transition-transform">schema</span>
-</div>
-<h3 class="font-headline-sm text-headline-sm text-on-surface pt-space-sm">Adaptive Interrogation</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant pt-space-xs">
-                The AI morphs subsequent questions in real-time, actively pressing the boundaries of your previous architectural claims.
-              </p>
-</div>
-<!-- Step 3 -->
-<div class="step-card group scroll-reveal  stagger-1 p-space-lg rounded-2xl bg-white/75 backdrop-blur-md border border-slate-900/[0.08] hover:border-slate-800/40 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 scroll-reveal stagger-2">
-<div class="flex items-center justify-between pb-space-sm border-b border-slate-900/[0.06]">
-<span class="font-label-mono text-label-mono text-slate-800 font-bold"></span>
-<span class="material-symbols-outlined text-slate-800 text-xl group-hover:scale-110 transition-transform">mic_none</span>
-</div>
-<h3 class="font-headline-sm text-headline-sm text-on-surface pt-space-sm">Multimodal Telemetry</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant pt-space-xs">
-                Real-time ingestion captures verbal pacing, visual diagram whiteboard construction, code syntax, and hesitation spikes.
-              </p>
-</div>
-<!-- Step 4 -->
-<div class="step-card group scroll-reveal  stagger-1 p-space-lg rounded-2xl bg-white/75 backdrop-blur-md border border-slate-900/[0.08] hover:border-slate-700/40 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 scroll-reveal stagger-2">
-<div class="flex items-center justify-between pb-space-sm border-b border-slate-900/[0.06]">
-<span class="font-label-mono text-label-mono text-slate-800 font-bold"></span>
-<span class="material-symbols-outlined text-slate-800 text-xl group-hover:scale-110 transition-transform">speed</span>
-</div>
-<h3 class="font-headline-sm text-headline-sm text-on-surface pt-space-sm">Cognitive Latency Audit</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant pt-space-xs">
-                Measures response formation duration, conceptual structuring speed, and avoidance markers when handling ambiguity.
-              </p>
-</div>
-<!-- Step 5 -->
-<div class="step-card group scroll-reveal  stagger-1 p-space-lg rounded-2xl bg-white/75 backdrop-blur-md border border-slate-900/[0.08] hover:border-slate-900/40 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 scroll-reveal stagger-2">
-<div class="flex items-center justify-between pb-space-sm border-b border-slate-900/[0.06]">
-<span class="font-label-mono text-label-mono text-slate-900 font-bold"></span>
-<span class="material-symbols-outlined text-slate-900 text-xl group-hover:scale-110 transition-transform">difference</span>
-</div>
-<h3 class="font-headline-sm text-headline-sm text-on-surface pt-space-sm">Line-by-Line Synthesis</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant pt-space-xs">
-                Review detailed algorithmic diffs comparing your live responses with canonical FAANG Staff-level reference architectures.
-              </p>
-</div>
-<!-- Step 6 -->
-<div class="step-card group scroll-reveal  stagger-1 p-space-lg rounded-2xl bg-white/75 backdrop-blur-md border border-slate-900/[0.08] hover:border-slate-800/40 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 scroll-reveal stagger-2">
-<div class="flex items-center justify-between pb-space-sm border-b border-slate-900/[0.06]">
-<span class="font-label-mono text-label-mono text-slate-800 font-bold"></span>
-<span class="material-symbols-outlined text-slate-800 text-xl group-hover:scale-110 transition-transform">show_chart</span>
-</div>
-<h3 class="font-headline-sm text-headline-sm text-on-surface pt-space-sm">Trajectory Benchmarking</h3>
-<p class="font-body-sm text-body-sm text-on-surface-variant pt-space-xs">
-                Track multi-session skill convergence, pinpointing exact moment you cross into top-5% candidate percentile distributions.
-              </p>
-</div>
-</div>
-</div>
-</section>
-<!-- SECTION 5: CANDIDATE EVALUATION SUITE (High-End Technical Calibration) -->
-<section class="snap-section w-full px-gutter md:px-margin-tablet lg:px-margin py-8 md:py-12" id="for-candidates">
-<div class="max-w-[1440px] mx-auto w-full flex flex-col gap-space-xl">
-<div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md border-b border-slate-900/[0.08] pb-space-lg scroll-reveal ">
-<div class="flex flex-col gap-space-xs max-w-2xl">
-<span class="font-label-mono text-label-mono uppercase text-slate-800 font-semibold tracking-wider">Instant Rubric Analytics</span>
-<h2 class="font-headline-lg text-headline-lg text-on-surface">Candidate Evaluation &amp; Hiring Readiness Suite</h2>
-</div>
-<p class="font-body-md text-body-md text-on-surface-variant max-w-md leading-relaxed">
-  Comprehensive multi-dimensional evaluation delivering line-level technical feedback, cognitive latency audits, and mathematically verified calibration to secure unanimous hire decisions.
-</p>
-</div>
-
-<!-- Candidate Analytics Bento Grid -->
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
-<!-- Overall Composite Score Card -->
-<div class="lg:col-span-4 p-space-xl rounded-2xl bg-white/80 backdrop-blur-xl border border-slate-900/[0.08] flex flex-col items-center justify-center text-center gap-space-md shadow-sm scroll-reveal  stagger-1">
-<span class="font-label-mono text-label-mono text-outline uppercase tracking-wider font-semibold">Composite Rubric Score</span>
-
-<!-- Circular Score Display -->
-<div class="relative w-40 h-40 flex items-center justify-center">
-<svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-<circle class="text-slate-900/[0.08] fill-none" cx="50" cy="50" r="42" stroke="currentColor" stroke-width="8"></circle>
-<circle class="text-slate-900 fill-none transition-all duration-1000" cx="50" cy="50" r="42" stroke="currentColor" stroke-dasharray="264" stroke-dashoffset="24" stroke-linecap="round" stroke-width="8"></circle>
-</svg>
-<div class="absolute flex flex-col items-center justify-center">
-<span class="font-display-xl text-display-xl text-on-surface font-bold">92</span>
-<span class="font-label-mono text-label-mono text-outline">OUT OF 100</span>
-</div>
-</div>
-
-<div class="inline-flex items-center gap-space-xs px-space-md py-1 rounded-full bg-slate-950/10 text-slate-900 font-label-mono text-label-mono font-semibold border border-slate-900/20">
-<span class="material-symbols-outlined text-xs">verified</span>
-<span class="">Senior Staff Ready</span>
-</div>
-<p class="font-body-sm text-body-sm text-on-surface-variant max-w-xs leading-relaxed">
-  Performance registers in the 96th percentile of recent FAANG &amp; Fortune 500 systems design candidate cohorts.
-</p>
-</div>
-
-<!-- Granular Score Breakdown & Interactive Tabs -->
-<div class="lg:col-span-8 p-space-xl rounded-2xl bg-white/80 backdrop-blur-xl border border-slate-900/[0.08] flex flex-col justify-between gap-space-lg shadow-sm scroll-reveal  stagger-2">
-<!-- Real-Time Animated Score Bars -->
-<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
-<div class="flex flex-col gap-1">
-<div class="flex justify-between font-label-md text-label-md">
-<span class="font-semibold text-on-surface">Technical Rigor &amp; Concurrency</span>
-<span class="font-label-mono text-slate-800 font-bold">96%</span>
-</div>
-<div class="w-full h-2.5 bg-slate-900/[0.06] rounded-full overflow-hidden">
-<div class="h-full bg-slate-800 rounded-full dynamic-bar transition-all duration-1000" style="width: 96%"></div>
-</div>
-</div>
-
-<div class="flex flex-col gap-1">
-<div class="flex justify-between font-label-md text-label-md">
-<span class="font-semibold text-on-surface">Communication Precision</span>
-<span class="font-label-mono text-slate-900 font-bold">94%</span>
-</div>
-<div class="w-full h-2.5 bg-slate-900/[0.06] rounded-full overflow-hidden">
-<div class="h-full bg-slate-950 rounded-full dynamic-bar transition-all duration-1000" style="width: 94%"></div>
-</div>
-</div>
-
-<div class="flex flex-col gap-1">
-<div class="flex justify-between font-label-md text-label-md">
-<span class="font-semibold text-on-surface">System Architecture &amp; Trade-offs</span>
-<span class="font-label-mono text-slate-800 font-bold">95%</span>
-</div>
-<div class="w-full h-2.5 bg-slate-900/[0.06] rounded-full overflow-hidden">
-<div class="h-full bg-slate-900 rounded-full dynamic-bar transition-all duration-1000" style="width: 95%"></div>
-</div>
-</div>
-
-<div class="flex flex-col gap-1">
-<div class="flex justify-between font-label-md text-label-md">
-<span class="font-semibold text-on-surface">Executive Composure Under Stress</span>
-<span class="font-label-mono text-slate-900 font-bold">91%</span>
-</div>
-<div class="w-full h-2.5 bg-slate-900/[0.06] rounded-full overflow-hidden">
-<div class="h-full bg-slate-800 rounded-full dynamic-bar transition-all duration-1000" style="width: 91%"></div>
-</div>
-</div>
-</div>
-
-<!-- Interactive Tabbed Feedback HUD -->
-<div class="flex flex-col gap-space-sm pt-space-md border-t border-slate-900/[0.08]">
-<div class="flex gap-space-sm border-b border-slate-900/[0.08] pb-space-xs" id="eval-tab-triggers">
-<button class="eval-tab-btn active font-label-md text-label-md text-slate-900 font-semibold border-b-2 border-slate-900 pb-1" data-eval="strengths" type="button">Key Strengths</button>
-<button class="eval-tab-btn font-label-md text-label-md text-on-surface-variant hover:text-on-surface pb-1" data-eval="flags" type="button">Red Flags Avoided</button>
-<button class="eval-tab-btn font-label-md text-label-md text-on-surface-variant hover:text-on-surface pb-1" data-eval="drills" type="button">Recommended Drills</button>
-</div>
-
-<!-- Tab 1: Strengths -->
-<div class="eval-content flex flex-col gap-space-xs pt-space-xs" id="eval-content-strengths">
-<div class="flex items-start gap-space-sm">
-<span class="material-symbols-outlined text-sm text-slate-800 pt-0.5">check_circle</span>
-<p class="font-body-sm text-body-sm text-on-surface">
-<strong>Exemplary Partition Isolation:</strong> Clearly reasoned through consistent hashing with virtual nodes to prevent catastrophic hotspot allocation.
-</p>
-</div>
-<div class="flex items-start gap-space-sm">
-<span class="material-symbols-outlined text-sm text-slate-800 pt-0.5">check_circle</span>
-<p class="font-body-sm text-body-sm text-on-surface">
-<strong>Cadence Control:</strong> Maintained an even 135 wpm vocal tempo under intentional interviewer interruptions at minute 14:20.
-</p>
-</div>
-</div>
-
-<!-- Tab 2: Red Flags Avoided -->
-<div class="eval-content hidden flex-col gap-space-xs pt-space-xs" id="eval-content-flags">
-<div class="flex items-start gap-space-sm">
-<span class="material-symbols-outlined text-sm text-slate-800 pt-0.5">shield</span>
-<p class="font-body-sm text-body-sm text-on-surface">
-<strong>Avoided Premature Optimization:</strong> Explicitly confirmed throughput constraints before locking in a distributed cache layer.
-</p>
-</div>
-<div class="flex items-start gap-space-sm">
-<span class="material-symbols-outlined text-sm text-slate-800 pt-0.5">shield</span>
-<p class="font-body-sm text-body-sm text-on-surface">
-<strong>Zero Circular Reasoning:</strong> Pivoted gracefully without defensiveness when probed on distributed transaction isolation limits.
-</p>
-</div>
-</div>
-
-<!-- Tab 3: Recommended Drills -->
-<div class="eval-content hidden flex-col gap-space-xs pt-space-xs" id="eval-content-drills">
-<div class="flex items-start gap-space-sm">
-<span class="material-symbols-outlined text-sm text-slate-900 pt-0.5">bolt</span>
-<p class="font-body-sm text-body-sm text-on-surface">
-<strong>Drill 402: Cross-DC Split Brain Recovery:</strong> Deepen precision around Raft term epoch increments during network partition reconciliation.
-</p>
-</div>
-<div class="flex items-start gap-space-sm">
-<span class="material-symbols-outlined text-sm text-slate-900 pt-0.5">bolt</span>
-<p class="font-body-sm text-body-sm text-on-surface">
-<strong>Drill 108: Executive Conciseness:</strong> Practice tightening architectural framing down to 45 seconds using the Pyramid Principle.
-</p>
-</div>
-</div>
-
-</div>
-</div>
-</div>
-</div>
-</section>
-<!-- SECTION 6: CANDIDATE TRAJECTORY & RETENTION GRAPH -->
-<section class="snap-section w-full px-gutter md:px-margin-tablet lg:px-margin py-8 md:py-12 bg-white/50 backdrop-blur-lg border-y border-slate-900/[0.05]" id="intelligence">
-<div class="max-w-[1440px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
-<div class="lg:col-span-5 flex flex-col gap-space-md">
-
-<h2 class="font-headline-lg text-headline-lg text-on-surface">
-              Practice shouldn’t just repeat interviews. It should measurably make you better.
-            </h2>
-<p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
-              Zavran’s progression graph logs empirical compounding. In four targeted simulations, candidates jump from inconclusive screens to unanimous hire recommendations.
-            </p>
-
-<!-- Dynamic Milestone Trigger -->
-<div class="flex items-center gap-space-sm pt-space-xs">
-<button class="prog-btn active-prog px-space-md py-space-xs rounded-lg font-label-md text-label-md bg-white text-slate-900 shadow-sm border border-slate-900/[0.08]" data-session="4" type="button">
-                Session 04 (88 Score)
-              </button>
-<button class="prog-btn px-space-md py-space-xs rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-on-surface bg-white/40" data-session="1" type="button">
-                Session 01 (62 Score)
-              </button>
-</div>
-</div>
-<!-- Right Progression Graph Card -->
-<div class="lg:col-span-7 p-space-xl rounded-2xl bg-white/80 backdrop-blur-xl border border-slate-900/[0.08] shadow-sm flex flex-col gap-space-lg">
-<div class="flex items-center justify-between pb-space-sm border-b border-slate-900/[0.08]">
-<span class="font-label-mono text-label-mono text-outline uppercase tracking-wider">Cohort Trajectory Telemetry</span>
-<span class="font-label-mono text-label-mono text-slate-800 font-bold">+26 PT COMPOUND GAIN</span>
-</div>
-<!-- SVG Progression Visualization -->
-<div class="w-full h-64 relative flex items-center justify-center">
-<svg class="w-full h-full" fill="none" viewBox="0 0 500 200">
-<!-- Grid Lines -->
-<line class="text-slate-900/[0.08]" stroke="currentColor" stroke-dasharray="4 4" x1="40" x2="460" y1="30" y2="30"></line>
-<line class="text-slate-900/[0.08]" stroke="currentColor" stroke-dasharray="4 4" x1="40" x2="460" y1="80" y2="80"></line>
-<line class="text-slate-900/[0.08]" stroke="currentColor" stroke-dasharray="4 4" x1="40" x2="460" y1="130" y2="130"></line>
-<line class="text-slate-900/[0.14]" stroke="currentColor" x1="40" x2="460" y1="180" y2="180"></line>
-<!-- Trajectory Area Gradient Fill -->
-<defs>
-<linearGradient id="chartGrad" x1="0" x2="0" y1="0" y2="1">
-<stop offset="0%" stop-color="#4648d4" stop-opacity="0.25"></stop>
-<stop offset="100%" stop-color="#4648d4" stop-opacity="0.0"></stop>
-</linearGradient>
-</defs>
-<path d="M 60 145 C 130 135, 170 115, 200 105 C 270 85, 300 70, 340 55 C 390 40, 420 30, 440 25 L 440 180 L 60 180 Z" fill="url(#chartGrad)"></path>
-<!-- Main Trend Line -->
-<path d="M 60 145 C 130 135, 170 115, 200 105 C 270 85, 300 70, 340 55 C 390 40, 420 30, 440 25" id="trajectory-line" stroke="url(#lineGrad)" stroke-linecap="round" stroke-width="4"></path>
-<defs>
-<linearGradient id="lineGrad" x1="0" x2="1" y1="0" y2="0">
-<stop offset="0%" stop-color="#712ae2"></stop>
-<stop offset="50%" stop-color="#4648d4"></stop>
-<stop offset="100%" stop-color="#006398"></stop>
-</linearGradient>
-</defs>
-<!-- Data Point Nodes -->
-<circle class="fill-white stroke-tertiary stroke-[3]" cx="60" cy="145" r="6"></circle>
-<circle class="fill-white stroke-primary stroke-[3]" cx="200" cy="105" r="6"></circle>
-<circle class="fill-white stroke-primary stroke-[3]" cx="340" cy="55" r="6"></circle>
-<circle class="fill-secondary stroke-white stroke-[3]" cx="440" cy="25" r="7"></circle>
-</svg>
-</div>
-<!-- Metric Node Badges -->
-<div class="grid grid-cols-4 gap-space-xs text-center">
-<div class="p-2 rounded-lg bg-white/70 backdrop-blur-sm border border-slate-900/[0.08]">
-<div class="font-label-mono text-label-mono text-outline"></div>
-<div class="font-headline-sm text-headline-sm text-on-surface">62</div>
-<div class="font-label-mono text-[10px] text-error">Needs Polish</div>
-</div>
-<div class="p-2 rounded-lg bg-white/70 backdrop-blur-sm border border-slate-900/[0.08]">
-<div class="font-label-mono text-label-mono text-outline"></div>
-<div class="font-headline-sm text-headline-sm text-on-surface">71</div>
-<div class="font-label-mono text-[10px] text-on-surface-variant">+9 Delta</div>
-</div>
-<div class="p-2 rounded-lg bg-white/70 backdrop-blur-sm border border-slate-900/[0.08]">
-<div class="font-label-mono text-label-mono text-outline"></div>
-<div class="font-headline-sm text-headline-sm text-on-surface">79</div>
-<div class="font-label-mono text-[10px] text-on-surface-variant">+8 Delta</div>
-</div>
-<div class="p-2 rounded-lg bg-slate-900/15 backdrop-blur-sm border border-slate-800/30">
-<div class="font-label-mono text-label-mono text-slate-800"></div>
-<div class="font-headline-sm text-headline-sm text-slate-800 font-bold">88</div>
-<div class="font-label-mono text-[10px] text-slate-800 font-bold">Offer Ready</div>
-</div>
-</div>
-</div>
-</div>
-</section>
-<!-- SECTION 7: CANDIDATE IMMERSION & VOICE SIMULATION -->
-
-<!-- SECTION 8: FOR COMPANIES (Hire Elite Engineers) -->
-<section class="snap-section w-full px-gutter md:px-margin-tablet lg:px-margin py-8 md:py-12 bg-white/50 backdrop-blur-lg border-y border-slate-900/[0.05]" id="for-companies">
-<div class="max-w-[1440px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
-<!-- Left Enterprise Pitch -->
-<div class="lg:col-span-6 flex flex-col gap-space-lg scroll-reveal  stagger-1">
-<div class="flex flex-col gap-space-xs">
-<span class="font-label-mono text-label-mono uppercase text-slate-700 font-semibold tracking-wider">For Hiring Teams &amp; Leaders</span>
-<h2 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">
-  Hire elite engineers with total confidence.
-</h2>
-</div>
-<p class="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
-  Automate first-round technical screens with adaptive, realistic AI interviews. Identify top-tier engineers in hours while saving over 300 engineering hours per hire.
-</p>
-
-<!-- Sleek Feature Cards -->
-<div class="flex flex-col gap-3">
-<div class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-slate-400 hover:shadow-sm transition-all flex items-start gap-4">
-<div class="w-10 h-10 rounded-xl bg-slate-950 text-white flex items-center justify-center shrink-0 shadow-xs">
-<span class="material-symbols-outlined text-xl">psychology</span>
-</div>
-<div class="flex flex-col gap-0.5">
-<h3 class="font-headline-sm text-sm font-bold text-slate-900">Adaptive Technical Screens</h3>
-<p class="font-body-sm text-xs text-slate-600 leading-relaxed">AI conducts in-depth system architecture and live coding evaluations calibrated strictly to your team's benchmarks.</p>
-</div>
-</div>
-
-<div class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-slate-400 hover:shadow-sm transition-all flex items-start gap-4">
-<div class="w-10 h-10 rounded-xl bg-slate-950 text-white flex items-center justify-center shrink-0 shadow-xs">
-<span class="material-symbols-outlined text-xl">person_search</span>
-</div>
-<div class="flex flex-col gap-0.5">
-<h3 class="font-headline-sm text-sm font-bold text-slate-900">Pre-Calibrated Talent Discovery</h3>
-<p class="font-body-sm text-xs text-slate-600 leading-relaxed">Directly access a vetted pipeline of top 5% engineering candidates who have demonstrated proven problem-solving mastery.</p>
-</div>
-</div>
-
-<div class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs hover:border-slate-400 hover:shadow-sm transition-all flex items-start gap-4">
-<div class="w-10 h-10 rounded-xl bg-slate-950 text-white flex items-center justify-center shrink-0 shadow-xs">
-<span class="material-symbols-outlined text-xl">sync_alt</span>
-</div>
-<div class="flex flex-col gap-0.5">
-<h3 class="font-headline-sm text-sm font-bold text-slate-900">Instant ATS Sync &amp; Scorecards</h3>
-<p class="font-body-sm text-xs text-slate-600 leading-relaxed">One-click integrations with Greenhouse, Lever, and Ashby with detailed candidate scorecards and hiring committee packets.</p>
-</div>
-</div>
-</div>
-</div>
-
-<!-- Right Enterprise Candidate Analytics Showcase -->
-<div class="lg:col-span-6 p-7 rounded-3xl bg-slate-50 border border-slate-200 shadow-sm flex flex-col gap-5 scroll-reveal  stagger-2">
-  <div class="flex items-center justify-between pb-3.5 border-b border-slate-200">
-    <div class="flex items-center gap-2">
-      <span class="material-symbols-outlined text-slate-900 text-lg">fact_check</span>
-      <span class="font-headline-sm text-sm font-bold text-slate-900">Candidate Evaluation Packet</span>
+    <!-- Right Featured Candidate Photo (Uploaded Image 3) -->
+    <div class="lg:col-span-7">
+      <div class="scroll-reveal-media stagger-2 relative rounded-[28px] overflow-hidden border border-[#EBE8E4] shadow-xl bg-[#F5F4F2]">
+        <img alt="Candidate in AI Mock Interview Session" class="w-full h-[380px] sm:h-[460px] object-cover object-center" src="fav/Campus Video Call Study Session.png">
+      </div>
     </div>
-    <span class="font-label-mono text-xs text-slate-700 bg-white px-3 py-1 rounded-full border border-slate-200 font-semibold">Senior Staff Benchmark</span>
   </div>
+</section>
 
-  <div class="flex flex-col gap-3">
-    <div class="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between shadow-xs">
-      <div class="flex items-center gap-3">
-        <span class="material-symbols-outlined text-slate-900 text-xl">architecture</span>
-        <div>
-          <div class="font-headline-sm text-xs font-bold text-slate-900">Distributed Systems &amp; Concurrency</div>
-          <div class="font-body-sm text-[11px] text-slate-500">Mastered Raft consensus &amp; partition isolation</div>
+<!-- PARTNERSHIPS LOGO STRIP (Clean Minimal White Strip) -->
+<section class="w-full py-10 bg-white border-t border-[#EBE8E4] overflow-hidden">
+  <div class="scroll-reveal partner-marquee-wrap relative w-full overflow-hidden">
+    <div class="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 bg-gradient-to-r from-white to-transparent z-10"></div>
+    <div class="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 bg-gradient-to-l from-white to-transparent z-10"></div>
+
+    <div class="partner-marquee-track items-center gap-10">
+      <!-- Track Copy 1 -->
+      <div class="flex items-center gap-12 pr-12">
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="Satvora" class="w-7 h-7 object-contain shrink-0" src="partner_satvora.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">Satvora</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="Hirezeno" class="w-7 h-7 object-contain shrink-0" src="partner_hirezeno.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">Hirezeno</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="Dev Assist AI" class="w-7 h-7 object-contain shrink-0" src="partner_dev_assist.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">Dev Assist AI</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="Draft outreach" class="w-7 h-7 object-contain shrink-0" src="partner_draft_outreach.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">Draft outreach</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="Shubh AI Studio" class="w-7 h-7 object-contain shrink-0" src="partner_shubh_ai.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">Shubh AI Studio</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="Resume AI" class="w-7 h-7 object-contain shrink-0" src="partner_resume_ai.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">Resume AI</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="RiveraGPT" class="w-7 h-7 object-contain shrink-0" src="partner_riveragpt.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">RiveraGPT</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="GapFinder AI" class="w-7 h-7 rounded-lg object-contain shrink-0" src="partner_gapfinder.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">GapFinder AI</span>
         </div>
       </div>
-      <span class="font-label-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">96% Pass</span>
-    </div>
 
-    <div class="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-between shadow-xs">
-      <div class="flex items-center gap-3">
-        <span class="material-symbols-outlined text-slate-900 text-xl">speed</span>
-        <div>
-          <div class="font-headline-sm text-xs font-bold text-slate-900">Comprehensive Synthesis Ready</div>
-          <div class="font-body-sm text-[11px] text-slate-500">Full behavioral telemetry &amp; code review packet</div>
+      <!-- Track Copy 2 (Seamless Loop) -->
+      <div class="flex items-center gap-12 pr-12" aria-hidden="true">
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="Satvora" class="w-7 h-7 object-contain shrink-0" src="partner_satvora.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">Satvora</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="Hirezeno" class="w-7 h-7 object-contain shrink-0" src="partner_hirezeno.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">Hirezeno</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="Dev Assist AI" class="w-7 h-7 object-contain shrink-0" src="partner_dev_assist.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">Dev Assist AI</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="Draft outreach" class="w-7 h-7 object-contain shrink-0" src="partner_draft_outreach.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">Draft outreach</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="Shubh AI Studio" class="w-7 h-7 object-contain shrink-0" src="partner_shubh_ai.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">Shubh AI Studio</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="Resume AI" class="w-7 h-7 object-contain shrink-0" src="partner_resume_ai.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">Resume AI</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="RiveraGPT" class="w-7 h-7 object-contain shrink-0" src="partner_riveragpt.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">RiveraGPT</span>
+        </div>
+        <div class="flex items-center gap-2.5 opacity-75 hover:opacity-100 grayscale-[35%] hover:grayscale-0 transition-all shrink-0">
+          <img alt="GapFinder AI" class="w-7 h-7 rounded-lg object-contain shrink-0" src="partner_gapfinder.png">
+          <span class="font-brand text-base font-bold tracking-tight text-[#4A4A4A]">GapFinder AI</span>
         </div>
       </div>
-      <span class="font-label-mono text-xs font-bold text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">Instant</span>
     </div>
   </div>
-
-  <div class="p-4 rounded-2xl bg-white border border-slate-200 flex items-center justify-around text-center shadow-xs">
-    <div>
-      <div class="font-headline-sm text-xl font-bold text-slate-950">80%</div>
-      <div class="font-label-mono text-[10px] text-slate-500 font-semibold uppercase">Faster Hiring</div>
-    </div>
-    <div class="w-px h-8 bg-slate-200"></div>
-    <div>
-      <div class="font-headline-sm text-xl font-bold text-slate-950">300+</div>
-      <div class="font-label-mono text-[10px] text-slate-500 font-semibold uppercase">Eng Hours Saved</div>
-    </div>
-    <div class="w-px h-8 bg-slate-200"></div>
-    <div>
-      <div class="font-headline-sm text-xl font-bold text-slate-950">100%</div>
-      <div class="font-label-mono text-[10px] text-slate-500 font-semibold uppercase">Standardized</div>
-    </div>
-  </div>
-</div>
-</div>
 </section>
 
-<!-- SECTION 8: DRAMATIC FINAL CTA -->
-<section class="snap-section relative w-full px-gutter md:px-margin-tablet lg:px-margin py-space-xl bg-white/65 backdrop-blur-xl border-t border-slate-900/[0.08] overflow-hidden flex flex-col justify-center items-center text-center" id="get-started">
-<div class="absolute -bottom-24 left-1/2 -translate-x-1/2 w-[48rem] h-[24rem] rounded-full bg-gradient-to-r from-tertiary/20 via-primary/20 to-secondary/20 blur-3xl pointer-events-none"></div>
-<div class="relative z-10 max-w-4xl mx-auto w-full flex flex-col items-center text-center gap-space-lg">
-<h2 class="font-display-xl text-display-xl tracking-tight text-on-surface">
-  Your next interview shouldn’t be your first real practice.
-</h2>
-<p class="font-body-lg text-body-lg text-on-surface-variant max-w-2xl leading-relaxed">
-  Practice in a realistic, pressure-tested environment. Understand your blindspots before the hiring committee does, and step into the room with unshakeable conviction.
-</p>
-<div class="flex flex-wrap items-center justify-center gap-space-md pt-space-sm">
-<a class="inline-flex items-center gap-space-sm px-space-xl py-space-md rounded-xl bg-slate-950 text-white font-label-lg text-label-lg shadow-sm hover:bg-slate-900 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200" data-path="get-started" href="role-selection.html">
-  <span>Get Started</span>
-  <span class="material-symbols-outlined text-sm leading-none">arrow_forward</span>
-</a>
-<a class="inline-flex items-center gap-space-sm px-space-lg py-space-md rounded-xl bg-white/80 backdrop-blur-md text-on-surface border border-slate-900/[0.08] hover:bg-white shadow-sm transition-all duration-200" data-path="for-companies" href="#for-companies">
-  <span class="font-label-lg text-label-lg">Schedule Enterprise Demo</span>
-  <span class="material-symbols-outlined text-sm leading-none">corporate_fare</span>
-</a>
-</div>
-<div class="flex flex-wrap items-center justify-center gap-2 sm:gap-4 pt-space-sm text-outline font-label-mono text-label-mono text-[11px] sm:text-xs">
-  <span>NO CREDIT CARD REQUIRED</span>
-  <span class="text-slate-300 hidden sm:inline">|</span>
-  <span>3 FREE NEURAL SESSIONS</span>
-  <span class="text-slate-300 hidden sm:inline">|</span>
-  <span>INSTANT DETAILED RUBRIC DIFF</span>
-</div>
-</div>
+<!-- SECTION 5: FOR COMPANIES & HIRING TEAMS -->
+<section class="snap-section w-full px-gutter md:px-margin-tablet lg:px-margin py-12 md:py-16 bg-white border-t border-[#EBE8E4]" id="for-companies">
+  <div class="max-w-[1280px] mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+    <!-- Left: Business Impact Copy & Outcomes -->
+    <div class="lg:col-span-5 flex flex-col gap-6">
+      <div class="scroll-reveal">
+        <span class="font-brand text-xs font-semibold uppercase tracking-[0.08em] text-[#8A8A8A]">For Companies &amp; Hiring Teams</span>
+        <h2 class="font-brand text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-black mt-2 leading-[1.12]">
+          Hire top candidates with <span class="font-normal text-[#8A8A8A]">total confidence</span>
+        </h2>
+        <p class="font-brand text-sm sm:text-base text-[#666666] mt-3 leading-relaxed">
+          Replace weeks of manual first-round screening with decision-ready shortlists—so your team only meets high-signal finalists.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3.5">
+        <div class="scroll-reveal stagger-1 p-4 rounded-2xl bg-[#FDFCFC] border border-[#EBE8E4] flex items-start gap-3.5">
+          <div class="w-9 h-9 rounded-xl bg-black text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-lg">bolt</span>
+          </div>
+          <div>
+            <h3 class="font-brand text-sm font-semibold text-black">Faster Time-to-Hire</h3>
+            <p class="font-brand text-xs text-[#666666] mt-0.5 leading-relaxed">Move qualified finalists from application to final panel in days instead of weeks.</p>
+          </div>
+        </div>
+
+        <div class="scroll-reveal stagger-2 p-4 rounded-2xl bg-[#FDFCFC] border border-[#EBE8E4] flex items-start gap-3.5">
+          <div class="w-9 h-9 rounded-xl bg-black text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-lg">groups</span>
+          </div>
+          <div>
+            <h3 class="font-brand text-sm font-semibold text-black">Protected Engineering Bandwidth</h3>
+            <p class="font-brand text-xs text-[#666666] mt-0.5 leading-relaxed">Eliminate repetitive initial screens so senior interviewers stay focused on shipping.</p>
+          </div>
+        </div>
+
+        <div class="scroll-reveal stagger-3 p-4 rounded-2xl bg-[#FDFCFC] border border-[#EBE8E4] flex items-start gap-3.5">
+          <div class="w-9 h-9 rounded-xl bg-black text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-lg">verified</span>
+          </div>
+          <div>
+            <h3 class="font-brand text-sm font-semibold text-black">Consistent Global Hiring Bar</h3>
+            <p class="font-brand text-xs text-[#666666] mt-0.5 leading-relaxed">Maintain one unified quality standard across every team, role, and hiring surge.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-1 scroll-reveal stagger-4">
+        <a class="el-btn-primary font-brand" href="enterprise-portal.html">
+          <span>Open Enterprise Portal</span>
+          <span class="material-symbols-outlined text-sm leading-none">arrow_forward</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Right: Editorial Enterprise Team Visual -->
+    <div class="lg:col-span-7">
+      <div class="scroll-reveal-media stagger-2 relative rounded-[28px] overflow-hidden border border-[#EBE8E4] shadow-xl bg-[#F5F4F2]">
+        <img alt="Enterprise Hiring Team" class="w-full h-[380px] sm:h-[460px] object-cover object-center" src="fav/Modern Sustainability Dashboard Presentation.png">
+        <div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/70 via-black/25 to-transparent"></div>
+        <div class="absolute bottom-5 left-6 right-6 flex flex-wrap items-center justify-between gap-3 text-white">
+          <div class="font-brand text-sm font-semibold tracking-tight">Decision-ready shortlists for modern hiring teams</div>
+          <span class="font-brand text-xs font-medium bg-white/15 backdrop-blur-md px-3 py-1 rounded-full border border-white/25">Enterprise Ready</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 7: HACKERRANK-STYLE CUSTOMER STORIES (Pure White Background, High-Clarity 4-Card Grid) -->
+<section class="w-full px-gutter md:px-margin-tablet lg:px-margin py-16 md:py-24 bg-white border-t border-[#EBE8E4]" id="stories">
+  <div class="max-w-[1280px] mx-auto w-full flex flex-col gap-10">
+    <div class="scroll-reveal">
+      <h2 class="font-brand text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-black">
+        See what our candidates &amp; teams say
+      </h2>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <!-- Card 1 -->
+      <a href="role-selection.html" class="scroll-reveal stagger-1 group relative rounded-[16px] overflow-hidden h-[420px] flex flex-col justify-between p-6 text-white shadow-sm hover:shadow-xl transition-all duration-300">
+        <img alt="Candidate Interview Story" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" src="fav/Collaborative Study Among Bookshelves.png">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/20"></div>
+        <div class="relative z-10 flex items-center gap-2">
+          <span class="font-brand text-sm font-bold tracking-tight text-white">Engineering</span>
+        </div>
+        <div class="relative z-10 flex flex-col gap-3">
+          <div class="font-brand text-2xl font-semibold tracking-tight leading-tight text-white">“We insist on it.”</div>
+          <p class="font-brand text-xs text-white/90 leading-relaxed">
+            Candidates sharpen structured answers before every final round.
+          </p>
+          <div class="flex items-center gap-1.5 font-brand text-xs font-semibold text-white pt-1">
+            <span class="material-symbols-outlined text-sm">play_arrow</span>
+            <span>Try it</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 2 -->
+      <a href="role-selection.html" class="scroll-reveal stagger-2 group relative rounded-[16px] overflow-hidden h-[420px] flex flex-col justify-between p-6 text-white shadow-sm hover:shadow-xl transition-all duration-300">
+        <img alt="Candidate Portrait Story" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" src="fav/Business Meeting Document Handover.png">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/20"></div>
+        <div class="relative z-10 flex items-center gap-2">
+          <span class="font-brand text-sm font-bold tracking-tight text-white">Product &amp; Ops</span>
+        </div>
+        <div class="relative z-10 flex flex-col gap-3">
+          <div class="font-brand text-3xl font-bold tracking-tight leading-tight text-white">10,000+</div>
+          <p class="font-brand text-xs text-white/90 leading-relaxed">
+            Mock interviews completed by candidates preparing for top-tier roles.
+          </p>
+          <div class="flex items-center gap-1.5 font-brand text-xs font-semibold text-white pt-1">
+            <span class="material-symbols-outlined text-sm">play_arrow</span>
+            <span>Try it</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 3 -->
+      <a href="role-selection.html" class="scroll-reveal stagger-3 group relative rounded-[16px] overflow-hidden h-[420px] flex flex-col justify-between p-6 text-white shadow-sm hover:shadow-xl transition-all duration-300">
+        <img alt="AI Evaluator Story" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" src="fav/Overhead Corporate Interview Meeting (1).png">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/20"></div>
+        <div class="relative z-10 flex items-center gap-2">
+          <span class="font-brand text-sm font-bold tracking-tight text-white">Hiring Teams</span>
+        </div>
+        <div class="relative z-10 flex flex-col gap-3">
+          <div class="font-brand text-2xl font-semibold tracking-tight leading-tight text-white">“A game changer”</div>
+          <p class="font-brand text-xs text-white/90 leading-relaxed">
+            Structured AI interviews help hiring teams evaluate communication clarity and readiness consistently.
+          </p>
+          <div class="flex items-center gap-1.5 font-brand text-xs font-semibold text-white pt-1">
+            <span class="material-symbols-outlined text-sm">play_arrow</span>
+            <span>Try it</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 4 -->
+      <a href="role-selection.html" class="scroll-reveal stagger-4 group relative rounded-[16px] overflow-hidden h-[420px] flex flex-col justify-between p-6 text-white shadow-sm hover:shadow-xl transition-all duration-300">
+        <img alt="Executive Panel Story" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" src="fav/Warm Industrial Cafe Meeting.png">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/20"></div>
+        <div class="relative z-10 flex items-center gap-2">
+          <span class="font-brand text-sm font-bold tracking-tight text-white">Leadership</span>
+        </div>
+        <div class="relative z-10 flex flex-col gap-3">
+          <div class="font-brand text-2xl font-semibold tracking-tight leading-tight text-white">“Clarity still matters.”</div>
+          <p class="font-brand text-xs text-white/90 leading-relaxed">
+            Structured rubrics reveal how candidates think, communicate, and handle follow-ups.
+          </p>
+          <div class="flex items-center gap-1.5 font-brand text-xs font-semibold text-white pt-1">
+            <span class="material-symbols-outlined text-sm">play_arrow</span>
+            <span>Try it</span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 7B: AI INTERVIEW CAPABILITIES -->
+<section class="w-full px-gutter md:px-margin-tablet lg:px-margin py-16 md:py-24 bg-white border-t border-[#EBE8E4]">
+  <div class="max-w-[1280px] mx-auto w-full flex flex-col gap-8">
+    <div class="flex items-center justify-between scroll-reveal">
+      <h2 class="font-brand text-xs sm:text-sm font-semibold uppercase tracking-[0.1em] text-[#8A8A8A]">
+        AI Interview Experience
+      </h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- Card 1 -->
+      <a href="role-selection.html" class="scroll-reveal stagger-1 group rounded-[20px] bg-white border border-[#EBE8E4] overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-lg hover:border-[#D7D2CC] transition-all duration-300">
+        <div class="w-full h-52 overflow-hidden bg-[#F5F4F2]">
+          <img alt="Live AI Mock Interview Session" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="fav/Professional AI Interview Setup.png">
+        </div>
+        <div class="p-6 flex flex-col justify-between flex-1 gap-6">
+          <h3 class="font-brand text-lg font-semibold text-black leading-snug group-hover:text-neutral-700 transition-colors">
+            Adaptive AI Interviews That Build Confidence
+          </h3>
+          <div class="flex items-center justify-between text-xs text-[#666666] font-brand">
+            <span>Start live interview</span>
+            <span class="material-symbols-outlined text-base group-hover:translate-x-1 transition-transform">arrow_forward</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 2 -->
+      <a href="role-selection.html" class="scroll-reveal stagger-2 group rounded-[20px] bg-white border border-[#EBE8E4] overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-lg hover:border-[#D7D2CC] transition-all duration-300">
+        <div class="w-full h-52 overflow-hidden bg-[#F5F4F2]">
+          <img alt="Inside the AI Mock Interview Room" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500" src="fav/AI Interview Interface Mockup.png">
+        </div>
+        <div class="p-6 flex flex-col justify-between flex-1 gap-6">
+          <h3 class="font-brand text-lg font-semibold text-black leading-snug group-hover:text-neutral-700 transition-colors">
+            Interactive AI Interview Room Built for Confident Practice
+          </h3>
+          <div class="flex items-center justify-between text-xs text-[#666666] font-brand">
+            <span>Enter interview room</span>
+            <span class="material-symbols-outlined text-base group-hover:translate-x-1 transition-transform">arrow_forward</span>
+          </div>
+        </div>
+      </a>
+
+      <!-- Card 3 -->
+      <a href="role-selection.html" class="scroll-reveal stagger-3 group rounded-[20px] bg-white border border-[#EBE8E4] overflow-hidden flex flex-col justify-between shadow-xs hover:shadow-lg hover:border-[#D7D2CC] transition-all duration-300">
+        <div class="w-full h-52 overflow-hidden bg-[#F5F4F2]">
+          <img alt="AI Interview Scoring and Feedback" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="fav/Zohra AI Interviewer Interface.png">
+        </div>
+        <div class="p-6 flex flex-col justify-between flex-1 gap-6">
+          <h3 class="font-brand text-lg font-semibold text-black leading-snug group-hover:text-neutral-700 transition-colors">
+            Instant Rubric Scoring &amp; Feedback After Every Session
+          </h3>
+          <div class="flex items-center justify-between text-xs text-[#666666] font-brand">
+            <span>See evaluation report</span>
+            <span class="material-symbols-outlined text-base group-hover:translate-x-1 transition-transform">arrow_forward</span>
+          </div>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 8: FINAL CTA -->
+<section class="relative w-full px-gutter md:px-margin-tablet lg:px-margin py-20 md:py-28 bg-[#FDFCFC] border-t border-[#EBE8E4] flex flex-col justify-center items-center text-center" id="get-started">
+  <div class="max-w-3xl mx-auto w-full flex flex-col items-center text-center gap-6">
+    <h2 class="scroll-reveal font-brand text-3xl sm:text-5xl font-bold tracking-[-0.035em] text-black leading-[1.1]">
+      Your next interview shouldn’t be <span class="font-normal text-[#8A8A8A]">your first practice.</span>
+    </h2>
+    <p class="scroll-reveal stagger-1 font-brand text-base sm:text-lg text-[#666666] max-w-xl leading-relaxed">
+      Practice in a supportive environment built to bring confidence to every interview. Discover your blindspots before the actual interview and step in ready.
+    </p>
+    <div class="scroll-reveal stagger-2 flex flex-wrap items-center justify-center gap-3 pt-2">
+      <a class="el-btn-primary font-brand" data-path="get-started" href="role-selection.html">
+        <span>Start interview free</span>
+        <span class="material-symbols-outlined text-sm leading-none">arrow_forward</span>
+      </a>
+      <a class="el-btn-secondary font-brand" data-path="for-companies" href="#for-companies">
+        <span>For hiring teams</span>
+      </a>
+    </div>
+  </div>
 </section>
 <script>
         document.addEventListener('DOMContentLoaded', () => {
-          // 1. Bi-Directional Scroll Animation Engine (Top-to-Bottom & Bottom-to-Top)
-          let lastScrollY = window.pageYOffset || document.documentElement.scrollTop;
-          let scrollDirection = 'down';
-          document.body.classList.add('scroll-down');
-
-          function updateScrollDirection() {
-            const currentScrollY = window.pageYOffset || document.documentElement.scrollTop;
-            if (currentScrollY > lastScrollY) {
-              if (scrollDirection !== 'down') {
-                scrollDirection = 'down';
-                document.body.classList.remove('scroll-up');
-                document.body.classList.add('scroll-down');
-              }
-            } else if (currentScrollY < lastScrollY) {
-              if (scrollDirection !== 'up') {
-                scrollDirection = 'up';
-                document.body.classList.remove('scroll-down');
-                document.body.classList.add('scroll-up');
-              }
-            }
-            lastScrollY = currentScrollY <= 0 ? 0 : currentScrollY;
-          }
-
-          window.addEventListener('scroll', updateScrollDirection, { passive: true });
-
-          // IntersectionObserver: Triggers EVERY time entering viewport from top or bottom
-          const revealElements = document.querySelectorAll('.scroll-reveal');
+          // 1. Bi-Directional Scroll Animation Engine (Top-to-Bottom & Bottom-to-Top, every pass)
+          const revealElements = document.querySelectorAll('.scroll-reveal, .scroll-reveal-media');
           const dynamicBars = document.querySelectorAll('.dynamic-bar');
+          const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
           // Store initial widths for bars
           dynamicBars.forEach(bar => {
@@ -1027,12 +1074,15 @@
             bar.setAttribute('data-target-width', targetWidth);
           });
 
-          const revealObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-              if (entry.isIntersecting) {
+          if (prefersReducedMotion) {
+            revealElements.forEach(el => el.classList.add('is-visible'));
+          } else {
+            // Enter observer: triggers smooth entrance whenever element enters viewport
+            const enterObserver = new IntersectionObserver((entries) => {
+              entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
                 entry.target.classList.add('is-visible');
-                
-                // Animate child dynamic meter bars
+
                 const childBars = entry.target.querySelectorAll('.dynamic-bar');
                 childBars.forEach(bar => {
                   const targetWidth = bar.getAttribute('data-target-width');
@@ -1041,21 +1091,35 @@
                     setTimeout(() => { bar.style.width = targetWidth; }, 120);
                   });
                 });
-              } else {
-                // When scrolling away, reset so it animates again on next scroll pass
+              });
+            }, {
+              threshold: 0.08,
+              rootMargin: '-24px 0px -24px 0px'
+            });
+
+            // Exit observer: only resets once 100% offscreen, arming the exact opposite direction
+            const exitObserver = new IntersectionObserver((entries) => {
+              entries.forEach(entry => {
+                if (entry.isIntersecting) return;
+                const exitedTop = entry.boundingClientRect.top < 0;
+                entry.target.setAttribute('data-scroll-from', exitedTop ? 'top' : 'bottom');
                 entry.target.classList.remove('is-visible');
+
                 const childBars = entry.target.querySelectorAll('.dynamic-bar');
                 childBars.forEach(bar => {
                   bar.style.width = '0%';
                 });
-              }
+              });
+            }, {
+              threshold: 0,
+              rootMargin: '0px'
             });
-          }, {
-            threshold: 0.12,
-            rootMargin: '0px 0px -40px 0px'
-          });
 
-          revealElements.forEach(el => revealObserver.observe(el));
+            revealElements.forEach(el => {
+              enterObserver.observe(el);
+              exitObserver.observe(el);
+            });
+          }
 
           // Also observe individual dynamic bars
           dynamicBars.forEach(bar => {
@@ -1105,10 +1169,10 @@
 
           // Active Section ScrollSpy
           const sectionsToTrack = [
+            { id: 'solutions', nav: 'solutions' },
             { id: 'how-it-works', nav: 'how-it-works' },
-            { id: 'for-candidates', nav: 'for-candidates' },
             { id: 'for-companies', nav: 'for-companies' },
-            { id: 'intelligence', nav: 'intelligence' }
+            { id: 'stories', nav: 'stories' }
           ];
 
           const sectionObserver = new IntersectionObserver((entries) => {
@@ -1133,7 +1197,40 @@
             if (el) sectionObserver.observe(el);
           });
 
-          // 3. Evaluation Tab HUD Switcher
+          // 3. Zavran Expandable Card Deck (RenoCred-inspired)
+          const deckCards = Array.from(document.querySelectorAll('#zavran-deck .zavran-deck-card'));
+          const deckCounter = document.getElementById('zavran-deck-counter');
+          const deckPrev = document.getElementById('zavran-deck-prev');
+          const deckNext = document.getElementById('zavran-deck-next');
+          let activeDeckIdx = 0;
+
+          function setDeckActive(idx) {
+            if (!deckCards.length) return;
+            activeDeckIdx = ((idx % deckCards.length) + deckCards.length) % deckCards.length;
+            deckCards.forEach((card, i) => {
+              card.classList.toggle('is-active', i === activeDeckIdx);
+            });
+            if (deckCounter) {
+              deckCounter.textContent = `${String(activeDeckIdx + 1).padStart(2, '0')} / ${String(deckCards.length).padStart(2, '0')}`;
+            }
+          }
+
+          deckCards.forEach((card, i) => {
+            card.addEventListener('click', (e) => {
+              if (e.target.closest('a')) return;
+              if (i !== activeDeckIdx) setDeckActive(i);
+            });
+          });
+
+          if (deckPrev) deckPrev.addEventListener('click', () => setDeckActive(activeDeckIdx - 1));
+          if (deckNext) deckNext.addEventListener('click', () => setDeckActive(activeDeckIdx + 1));
+
+          // Open Progress card (05) when clicking #intelligence links
+          document.querySelectorAll('a[href="#intelligence"]').forEach(link => {
+            link.addEventListener('click', () => setDeckActive(4));
+          });
+
+          // Evaluation Tab HUD Switcher (fallback if present)
           const evalTabs = document.querySelectorAll('#eval-tab-triggers .eval-tab-btn');
           const evalContents = {
             strengths: document.getElementById('eval-content-strengths'),
@@ -1170,55 +1267,59 @@
 </div>
 </main>
 <!-- Footer -->
-<footer class="w-full bg-white/80 backdrop-blur-xl border-t border-slate-900/[0.08] relative z-10">
-<div class="w-full px-gutter md:px-margin-tablet lg:px-margin py-space-xl">
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-space-xl">
-<div class="lg:col-span-2 flex flex-col gap-space-md">
-<div class="flex items-center gap-space-sm">
-<img alt="Zavran AI Logo" class="w-8 h-8 rounded-lg object-contain" src="zevaro.png">
-<span class="font-headline-sm text-headline-sm text-on-surface tracking-tight font-bold">Zavran AI</span>
+<footer class="w-full bg-white border-t border-[#EBE8E4] relative z-10">
+<div class="max-w-[1280px] mx-auto w-full px-gutter md:px-margin-tablet lg:px-margin py-16">
+<div class="scroll-reveal grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-10">
+<div class="lg:col-span-2 flex flex-col gap-4">
+<div class="flex items-center gap-2">
+<img alt="Zavran AI Logo" class="w-7 h-7 rounded-lg object-contain" src="zevaro.png">
+<span class="font-brand text-[20px] font-semibold text-black tracking-[-0.03em]">Zavran AI</span>
 </div>
-<p class="font-body-md text-body-md text-on-surface-variant max-w-sm leading-relaxed">High-fidelity cognitive synthesis and real-time candidate assessment platform built for enterprise talent intelligence and executive-tier evaluation.</p>
+<p class="font-brand text-sm text-[#666666] max-w-sm leading-relaxed">AI mock interview platform built for candidates and hiring teams to practice, evaluate, and succeed with confidence.</p>
 </div>
-<div class="flex flex-col gap-space-sm">
-<h4 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Product</h4>
-<div class="flex flex-col gap-space-xs">
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="product" href="#product">Simulation Engine</a>
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="product" href="#product">Adaptive Rubrics</a>
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="product" href="#product">Real-time Telemetry</a>
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="product" href="#product">Integrations</a>
-</div>
-</div>
-<div class="flex flex-col gap-space-sm">
-<h4 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Resources</h4>
-<div class="flex flex-col gap-space-xs">
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="intelligence" href="#intelligence">Intelligence Whitepapers</a>
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="how-it-works" href="#how-it-works">Methodology &amp; Bias Audit</a>
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="intelligence" href="#intelligence">API Documentation</a>
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="intelligence" href="#intelligence">Customer Stories</a>
+<div class="flex flex-col gap-3">
+<h4 class="font-brand text-sm font-semibold text-black">Product</h4>
+<div class="flex flex-col gap-2">
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" data-path="product" href="#product">Mock Interviews</a>
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" data-path="product" href="#for-candidates">Scoring Rubrics</a>
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" data-path="product" href="#intelligence">Progress Tracking</a>
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" data-path="product" href="#for-companies">For Teams</a>
 </div>
 </div>
-<div class="flex flex-col gap-space-sm">
-<h4 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Company</h4>
-<div class="flex flex-col gap-space-xs">
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="product" href="#product">About Us</a>
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="for-candidates" href="#for-candidates">Careers</a>
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="intelligence" href="#intelligence">Security &amp; Privacy</a>
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="product" href="#product">Press Kit</a>
+<div class="flex flex-col gap-3">
+<h4 class="font-brand text-sm font-semibold text-black">Resources</h4>
+<div class="flex flex-col gap-2">
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" data-path="intelligence" href="#how-it-works">How It Works</a>
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" data-path="how-it-works" href="#for-candidates">Evaluation Guide</a>
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" data-path="intelligence" href="#intelligence">Candidate Insights</a>
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" data-path="intelligence" href="#for-companies">Success Stories</a>
 </div>
 </div>
-<div class="flex flex-col gap-space-sm">
-<h4 class="font-headline-sm text-headline-sm text-on-surface font-semibold">Legal</h4>
-<div class="flex flex-col gap-space-xs">
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="product" href="#product">Terms of Service</a>
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="product" href="#product">Privacy Policy</a>
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="product" href="#product">Sub-processors</a>
-<a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="product" href="#product">Candidate Data Rights</a>
+<div class="flex flex-col gap-3">
+<h4 class="font-brand text-sm font-semibold text-black">Company</h4>
+<div class="flex flex-col gap-2">
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" data-path="product" href="#product">About Us</a>
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" data-path="for-candidates" href="#for-candidates">Careers</a>
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" data-path="intelligence" href="privacy.html">Security &amp; Privacy</a>
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" data-path="product" href="#product">Contact</a>
+</div>
+</div>
+<div class="flex flex-col gap-3">
+<h4 class="font-brand text-sm font-semibold text-black">Legal</h4>
+<div class="flex flex-col gap-2">
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" href="privacy.html">Terms of Service</a>
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" href="privacy.html">Privacy Policy</a>
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" href="privacy.html">Cookie Policy</a>
+<a class="font-brand text-sm text-[#666666] hover:text-black transition-colors" href="privacy.html">Candidate Data Rights</a>
 </div>
 </div>
 </div>
-<div class="mt-space-xl pt-space-lg border-t border-slate-900/[0.08] flex flex-col md:flex-row items-center justify-between gap-space-md">
-<span class="font-label-md text-label-md text-on-surface-variant">© 2026 Zavran AI Inc. All rights reserved.</span>
+<div class="mt-12 pt-8 border-t border-[#EBE8E4] flex flex-col md:flex-row items-center justify-between gap-4">
+<span class="font-brand text-xs text-[#8A8A8A]">© 2026 Zavran AI Inc. All rights reserved.</span>
+<div class="flex items-center gap-5 font-brand text-xs text-[#666666]">
+  <a href="privacy.html" class="hover:text-black transition-colors">Privacy Policy</a>
+  <button type="button" onclick="window.ZavranConsent && window.ZavranConsent.openPreferences()" class="hover:text-black transition-colors cursor-pointer">Cookie Preferences</button>
+</div>
 </div>
 
 </div>

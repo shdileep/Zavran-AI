@@ -3,6 +3,7 @@ import unittest
 import json
 from fastapi.testclient import TestClient
 from backend.main import app
+from backend.database import delete_user_account_data
 from backend.interview_engine import interview_engine, InterviewSession
 from backend.providers.email_provider import EmailService, MockConsoleEmailProvider
 
@@ -19,6 +20,9 @@ class TestSecurityAccountIsolation(unittest.TestCase):
 
         self.user_a_token = "user_alice_111"
         self.user_b_token = "user_bob_222"
+        delete_user_account_data(self.user_a_token, "alice@scale.com")
+        delete_user_account_data(self.user_b_token, "bob@defense.com")
+        delete_user_account_data("user_charlie_333", "user_charlie_333@zaveran.ai")
         self.headers_a = {"Authorization": f"Bearer {self.user_a_token}"}
         self.headers_b = {"Authorization": f"Bearer {self.user_b_token}"}
 
@@ -154,6 +158,13 @@ class TestSecurityAccountIsolation(unittest.TestCase):
         self.assertEqual(len(interviews_res.json()["interviews"]), 0, "New user must have 0 interviews")
 
     def test_admin_email_test_endpoint_and_tracking(self):
+        from backend.database import create_or_update_user, set_user_app_role
+        create_or_update_user(
+            clerk_user_id=self.user_a_token,
+            email="alice.verified@example.com",
+            name="Alice Admin",
+        )
+        set_user_app_role(self.user_a_token, "admin")
         res = self.client.post(
             "/api/admin/email/test",
             headers=self.headers_a,

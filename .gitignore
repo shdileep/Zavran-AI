@@ -24,9 +24,17 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Large generated RAG datasets and binary embeddings (>100MB GitHub limit)
+# Large generated RAG datasets, private media vaults, encrypted backups & local DBs
 backend/data/*.npy
 backend/data/*.db
 backend/data/bank_rag_chunks.json
 backend/data/users.db
+backend/backups/*.zavbak
+backend/backups/*.meta.json
+backend/private_storage/
+backend/models/stt/
+.env.staging
+.env.production
+.env.local
+.env.*.local
 

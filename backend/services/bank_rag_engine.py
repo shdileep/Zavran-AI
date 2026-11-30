@@ -17,9 +17,20 @@ import asyncio
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 
-import numpy as np
-import pymupdf  # High-performance PyMuPDF
-import docx
+try:
+    import numpy as np
+except ImportError:
+    np = None
+
+try:
+    import pymupdf
+except ImportError:
+    pymupdf = None
+
+try:
+    import docx
+except ImportError:
+    docx = None
 
 try:
     from groq import AsyncGroq, Groq

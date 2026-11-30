@@ -5,13 +5,14 @@ import asyncio
 from typing import Dict, Any, List, Optional
 from backend.config import settings
 from backend.providers.provider_factory import LLMProviderFactory
-from backend.providers.stt_provider import AssemblyAISTTProvider
+from backend.providers.stt_provider import MultiTierSTTProvider
 from backend.providers.tts_provider import BolnaTTSProvider, SarvamTTSProvider
 from backend.clerk_auth import ClerkAuth
 from backend.providers.email_provider import EmailService
 from backend.question_generator import question_generator
 from backend.question_bank import question_bank
 from backend.services.bank_rag_engine import bank_rag_service
+from backend import database as db
 
 logger = logging.getLogger("ZavranAI.InterviewEngine")
 
@@ -220,7 +221,7 @@ class InterviewEngine:
     """
 
     def __init__(self):
-        self.stt_provider = AssemblyAISTTProvider()
+        self.stt_provider = MultiTierSTTProvider()
         self.bolna_tts = BolnaTTSProvider()
         self.sarvam_tts = SarvamTTSProvider()
         self.sessions: Dict[str, InterviewSession] = {}
@@ -256,16 +257,105 @@ class InterviewEngine:
             return False
         return session.clerk_user_id == user_id
 
+    def hydrate_session_from_db(self, interview_id: str) -> Optional[InterviewSession]:
+        """Reconstructs an InterviewSession from persistent DB across restarts/devices."""
+        if not interview_id:
+            return None
+        if interview_id in self.sessions:
+            return self.sessions[interview_id]
+        db_it = db.get_interview_by_room_code(interview_id)
+        if not db_it:
+            return None
+
+        session = InterviewSession(
+            interview_id=interview_id,
+            candidate_name=db_it.get("candidate_name") or "Candidate",
+            target_role=db_it.get("role") or "Full Stack AI Engineer",
+            interviewer_name=db_it.get("interviewer") or "Zaroon",
+            org_name=db_it.get("company") or "Zavran AI Partner",
+        )
+        session.clerk_user_id = db_it.get("clerk_user_id") or db_it.get("user_id") or None
+        session.clerk_verified_email = db_it.get("user_email") or None
+        session.status = db_it.get("status") or "scheduled"
+        session.started_at = db_it.get("started_epoch")
+        session.completed_at = db_it.get("completed_epoch")
+        session.duration_seconds = int(db_it.get("duration_seconds") or 0)
+        session.completion_reason = db_it.get("completion_reason") or session.status
+
+        plan_rec = db.get_interview_plan(interview_id, user_id=session.clerk_user_id)
+        if plan_rec and isinstance(plan_rec.get("plan"), dict):
+            plan = plan_rec["plan"]
+            if plan.get("questions"):
+                session.questions = plan["questions"]
+            if plan.get("candidate_profile"):
+                session.candidate_profile = plan["candidate_profile"]
+            if plan.get("jd_profile"):
+                session.jd_profile = plan["jd_profile"]
+
+        qa_rows = db.get_qa_pairs(interview_id, user_id=session.clerk_user_id)
+        if qa_rows:
+            session.answers = []
+            session.evaluations = []
+            for row in qa_rows:
+                session.answers.append({
+                    "question_id": row.get("question_id"),
+                    "question_text": row.get("question_text"),
+                    "topic": row.get("topic") or "Technical Assessment",
+                    "candidate_answer_raw": row.get("candidate_answer") or "",
+                    "candidate_answer_transcript": row.get("candidate_answer") or "",
+                    "transcript": row.get("candidate_answer") or "",
+                    "concepts_detected": row.get("concepts_demonstrated") or [],
+                    "concepts_demonstrated": row.get("concepts_demonstrated") or [],
+                    "concepts_missing": row.get("concepts_missing") or [],
+                    "incorrect_claims": row.get("incorrect_claims") or [],
+                    "answered_at": row.get("answered_at") or time.time(),
+                })
+                session.evaluations.append({
+                    "score": row.get("score") or 0,
+                    "concepts_covered": row.get("concepts_demonstrated") or [],
+                    "concepts_missed": row.get("concepts_missing") or [],
+                    "incorrect_claims": row.get("incorrect_claims") or [],
+                    "depth_level": row.get("depth_level") or 2,
+                    "summary": row.get("scoring_rationale") or "",
+                    "interviewer_response": row.get("interviewer_response") or "",
+                })
+            session.current_question_index = min(len(qa_rows), len(session.questions))
+
+        rep_rec = db.get_interview_report(interview_id, user_id=session.clerk_user_id)
+        if rep_rec and rep_rec.get("report"):
+            session.final_report = rep_rec["report"]
+            session.evaluation_stage = "ready"
+            session.evaluation_progress = 100
+            session.evaluation_stage_label = "Evaluation complete."
+            session.report_status = "GENERATED"
+            session.generated_at = rep_rec.get("completed_at")
+
+        self.sessions[interview_id] = session
+        return session
+
     def get_user_interviews(self, user_id: str) -> List[Dict[str, Any]]:
-        """Returns only the interviews explicitly scheduled by the specified user_id with real server-side status and evaluation."""
+        """Returns only the interviews explicitly belonging to user_id from persistent DB merged with live state."""
         if not user_id:
             return []
-        user_list = list(self.user_interviews.get(user_id, []))
+        db_list = db.get_user_interviews(user_id=user_id)
+        mem_list = list(self.user_interviews.get(user_id, []))
+        merged_by_code: Dict[str, Dict[str, Any]] = {}
+        ordered_codes: List[str] = []
+
+        for item in db_list + mem_list:
+            iid = item.get("roomCode") or item.get("room_code") or item.get("id")
+            if not iid:
+                continue
+            if iid not in merged_by_code:
+                merged_by_code[iid] = dict(item)
+                ordered_codes.append(iid)
+
         active_map = {s.interview_id: s for s in self.sessions.values() if s.clerk_user_id == user_id}
         result = []
-        for item in user_list:
-            iid = item.get("roomCode") or item.get("interview_id") or item.get("id")
-            item_copy = dict(item)
+        for iid in ordered_codes:
+            item_copy = dict(merged_by_code[iid])
+            item_copy["roomCode"] = iid
+            item_copy["room_code"] = iid
             if iid in active_map:
                 sess = active_map[iid]
                 item_copy["status"] = sess.status
@@ -274,57 +364,59 @@ class InterviewEngine:
                 if sess.final_report and isinstance(sess.final_report, dict):
                     item_copy["score"] = sess.final_report.get("overall_score")
                     item_copy["recommendation"] = sess.final_report.get("status")
-                else:
-                    item_copy["score"] = item_copy.get("score", None)
-            else:
-                item_copy["status"] = item_copy.get("status", "scheduled")
-                item_copy["score"] = item_copy.get("score", None)
             result.append(item_copy)
         return result
 
     def schedule_user_interview(self, user_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
-        """Creates and stores a scheduled interview strictly scoped to user_id."""
+        """Creates and permanently persists a scheduled interview strictly scoped to user_id."""
         if not user_id:
             raise ValueError("user_id is required to schedule an interview")
-        
+
         room_code = data.get("roomCode") or data.get("room_code") or ("ZAV-" + str(uuid.uuid4().hex[:6].upper()))
-        record = {
-            "id": room_code,
-            "roomCode": room_code,
+        saved = db.save_interview({
+            "room_code": room_code,
             "user_id": user_id,
+            "clerk_user_id": user_id,
+            "user_email": data.get("user_email") or data.get("email") or "",
+            "candidate_name": data.get("candidate_name") or "Candidate",
             "role": data.get("role") or "Full Stack AI Engineer",
             "company": data.get("company") or data.get("org") or "Zavran AI Partner",
-            "org": data.get("company") or data.get("org") or "Zavran AI Partner",
             "interviewer": data.get("interviewer") or data.get("interviewer_name") or "Zaroon",
-            "interviewer_name": data.get("interviewer") or data.get("interviewer_name") or "Zaroon",
             "date": data.get("date") or "Scheduled Date",
             "time": data.get("time") or "Scheduled Time",
             "status": "scheduled",
-            "score": None,
-            "scheduledAt": time.time(),
-        }
+            "scheduled_epoch": data.get("scheduled_epoch") or data.get("scheduledAt"),
+        })
+
         if user_id not in self.user_interviews:
             self.user_interviews[user_id] = []
-        
-        self.user_interviews[user_id] = [it for it in self.user_interviews[user_id] if it.get("roomCode") != room_code and it.get("id") != room_code]
-        self.user_interviews[user_id].insert(0, record)
+        self.user_interviews[user_id] = [
+            it for it in self.user_interviews[user_id]
+            if it.get("roomCode") != room_code and it.get("id") != room_code
+        ]
+        self.user_interviews[user_id].insert(0, saved)
 
         session = self.get_or_create_session(
             interview_id=room_code,
-            candidate_name=data.get("candidate_name") or "Candidate",
-            target_role=record["role"],
-            interviewer_name=record["interviewer"],
-            org_name=record["company"]
+            candidate_name=saved["candidate_name"],
+            target_role=saved["role"],
+            interviewer_name=saved["interviewer"],
+            org_name=saved["company"],
         )
         session.clerk_user_id = user_id
+        if saved.get("user_email"):
+            session.clerk_verified_email = saved["user_email"]
         session.status = "scheduled"
-        return record
+        return saved
 
     def cancel_user_interview(self, user_id: str, interview_id: str) -> bool:
-        """Marks an interview as cancelled strictly if owned by user_id."""
+        """Marks an interview as cancelled in DB strictly if owned by user_id."""
         if not user_id or not interview_id:
             return False
+        existing = db.get_interview_by_room_code(interview_id, user_id=user_id)
         found = False
+        if existing and (existing.get("clerk_user_id") == user_id or existing.get("user_id") == user_id):
+            found = db.update_interview_status(room_code=interview_id, status="cancelled", user_id=user_id)
         if user_id in self.user_interviews:
             for it in self.user_interviews[user_id]:
                 if it.get("roomCode") == interview_id or it.get("id") == interview_id:
@@ -336,9 +428,10 @@ class InterviewEngine:
         return found
 
     def delete_user_interview(self, user_id: str, interview_id: str) -> bool:
-        """Deletes an interview strictly if owned by user_id."""
-        if not user_id:
+        """Deletes an interview from DB strictly if owned by user_id."""
+        if not user_id or not interview_id:
             return False
+        deleted = db.delete_interview(interview_id, user_id=user_id)
         if user_id in self.user_interviews:
             orig_len = len(self.user_interviews[user_id])
             self.user_interviews[user_id] = [
@@ -346,13 +439,14 @@ class InterviewEngine:
                 if it.get("roomCode") != interview_id and it.get("id") != interview_id
             ]
             if len(self.user_interviews[user_id]) < orig_len:
-                if interview_id in self.sessions and self.sessions[interview_id].clerk_user_id == user_id:
-                    del self.sessions[interview_id]
-                return True
-        return False
+                deleted = True
+        if interview_id in self.sessions and self.sessions[interview_id].clerk_user_id == user_id:
+            del self.sessions[interview_id]
+            deleted = True
+        return deleted
 
     def get_user_dashboard_stats(self, user_id: str) -> Dict[str, Any]:
-        """Calculates authentic, non-fabricated statistics for the user based strictly on real interview records."""
+        """Calculates authentic, non-fabricated statistics for the user based strictly on real persistent interview records."""
         interviews = self.get_user_interviews(user_id)
         total = len(interviews)
         scheduled_count = 0
@@ -376,8 +470,7 @@ class InterviewEngine:
                 unsuccessful_count += 1
 
         avg_score = round(sum(scores) / len(scores), 1) if scores else None
-        
-        # Interview completion pass/success rate among actually finished sessions
+
         total_finished = completed_count + unsuccessful_count
         interview_rate = round((completed_count / total_finished) * 100) if total_finished > 0 else 0
 
@@ -394,18 +487,36 @@ class InterviewEngine:
         }
 
     def get_user_profile(self, user_id: str) -> Optional[Dict[str, Any]]:
-        return self.user_profiles.get(user_id)
+        return db.get_user_profile(user_id) or self.user_profiles.get(user_id)
 
     def save_user_profile(self, user_id: str, profile: Dict[str, Any]) -> Dict[str, Any]:
-        self.user_profiles[user_id] = profile
-        return profile
+        saved = db.save_user_profile(
+            user_id=user_id,
+            email=profile.get("email", ""),
+            name=profile.get("name", ""),
+            target_role=profile.get("role") or profile.get("target_role") or "",
+            skills=profile.get("skills"),
+            location=profile.get("location", ""),
+            phone=profile.get("phone", ""),
+            avatarUrl=profile.get("avatarUrl") or profile.get("avatar_url") or "",
+            resumeFileName=profile.get("resumeFileName") or profile.get("resume_file_name") or "",
+            resumeMeta=profile.get("resumeMeta") or profile.get("resume_meta") or "",
+            resume_text=profile.get("resume_text", ""),
+            isUploaded=bool(profile.get("isUploaded", False)),
+        )
+        self.user_profiles[user_id] = saved
+        return saved
 
     def get_user_dossier(self, user_id: str) -> List[Dict[str, Any]]:
+        rows = db.get_user_dossier(user_id)
+        if rows:
+            return rows
         return self.user_dossiers.get(user_id, [])
 
     def save_user_dossier(self, user_id: str, dossier: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        self.user_dossiers[user_id] = dossier
-        return dossier
+        saved = db.save_user_dossier(user_id, dossier)
+        self.user_dossiers[user_id] = saved
+        return saved
 
     def log_email_event(
         self,
@@ -431,6 +542,18 @@ class InterviewEngine:
             "failure_reason": failure_reason,
         }
         self.email_delivery_logs.append(record)
+        try:
+            db.save_email_delivery_log(
+                recipient=recipient,
+                template=template,
+                provider=provider,
+                status=status,
+                user_id=user_id or "system",
+                provider_message_id=provider_message_id,
+                failure_reason=failure_reason,
+            )
+        except Exception as e:
+            logger.debug(f"Email log DB persist note: {e}")
         return record
 
     async def prepare_interview_plan(
@@ -508,6 +631,19 @@ class InterviewEngine:
             session.questions = questions
 
         session.current_question_index = 0
+        try:
+            db.save_interview_plan(
+                interview_id=session.interview_id,
+                user_id=session.clerk_user_id or "",
+                target_role=target_role,
+                plan_dict={
+                    "questions": session.questions,
+                    "candidate_profile": session.candidate_profile,
+                    "jd_profile": session.jd_profile,
+                },
+            )
+        except Exception as e:
+            logger.debug(f"Interview plan persist note: {e}")
         return session.get_candidate_safe_state()
 
     def validate_precheck(self, session: InterviewSession, checks_passed: bool) -> Dict[str, Any]:
@@ -524,6 +660,15 @@ class InterviewEngine:
 
         session.status = "in_progress"
         session.started_at = time.time()
+        try:
+            db.update_interview_status(
+                room_code=session.interview_id,
+                status="in_progress",
+                user_id=session.clerk_user_id,
+                started_epoch=session.started_at,
+            )
+        except Exception as e:
+            logger.debug(f"Start session DB update note: {e}")
         if session.clerk_user_id and session.clerk_user_id in self.user_interviews:
             for it in self.user_interviews[session.clerk_user_id]:
                 if it.get("roomCode") == session.interview_id or it.get("id") == session.interview_id:
@@ -555,7 +700,7 @@ class InterviewEngine:
                 transcript = stt_res.get("transcript") or answer_text
                 confidence = stt_res.get("confidence", 1.0)
             except Exception as e:
-                logger.warning(f"AssemblyAI STT fallback: {str(e)}")
+                logger.warning(f"Multi-tier STT fallback: {str(e)}")
 
         current_q = session.questions[session.current_question_index]
         is_skip = LLMProviderFactory.get_provider().detect_skip_intent(transcript)
@@ -609,6 +754,26 @@ class InterviewEngine:
             "interviewer_response": evaluation.get("interviewer_response", "Thank you for explaining that."),
         }
         session.evaluation_events.append(eval_event)
+
+        try:
+            db.save_qa_pair(
+                interview_id=session.interview_id,
+                question_id=str(current_q.get("question_id") or current_q.get("id") or f"q{session.current_question_index + 1}"),
+                question_text=current_q.get("question") or "",
+                answer_text=transcript or "",
+                score=float(evaluation.get("score", 0)),
+                feedback=evaluation.get("summary") or evaluation.get("depth_rationale") or "",
+                question_index=session.current_question_index,
+                user_id=session.clerk_user_id or "",
+                topic=current_q.get("topic") or current_q.get("category") or "",
+                concepts_demonstrated=evaluation.get("concepts_covered") or [],
+                concepts_missing=evaluation.get("concepts_missed") or [],
+                incorrect_claims=evaluation.get("incorrect_claims") or [],
+                depth_level=int(evaluation.get("depth_level") or 2),
+                interviewer_response=evaluation.get("interviewer_response") or "",
+            )
+        except Exception as e:
+            logger.debug(f"QA pair persist note (submit_answer): {e}")
 
         # Action & Dialogue
         interviewer_dialogue = "Alright, let's move to the next one." if is_skip else evaluation.get("interviewer_response", "Thank you for sharing that.")
@@ -700,6 +865,20 @@ class InterviewEngine:
             "details": details,
         }
         session.violations.append(violation_entry)
+
+        try:
+            db.record_monitoring_event(
+                interview_id=session.interview_id,
+                candidate_id=candidate_id or session.clerk_user_id or "candidate",
+                signal_type=event_type,
+                confidence=confidence,
+                severity="terminate" if session.total_violation_count >= settings.MAX_VIOLATIONS else "warn",
+                inconclusive=bool(confidence < 0.7),
+                has_evidence=bool(evidence_base64),
+                details=details,
+            )
+        except Exception as e:
+            logger.debug(f"Monitoring event persist note: {e}")
 
         if evidence_base64:
             self.record_audit_snapshot(
@@ -918,6 +1097,26 @@ class InterviewEngine:
         }
         session.evaluation_events.append(eval_event)
 
+        try:
+            db.save_qa_pair(
+                interview_id=session.interview_id,
+                question_id=str(current_q.get("question_id") or current_q.get("id") or f"q{session.current_question_index + 1}"),
+                question_text=current_q.get("question") or "",
+                answer_text=clean_speech,
+                score=float(evaluation.get("score", 0)),
+                feedback=evaluation.get("summary") or evaluation.get("depth_rationale") or "",
+                question_index=session.current_question_index,
+                user_id=session.clerk_user_id or "",
+                topic=current_q.get("topic") or current_q.get("category") or "",
+                concepts_demonstrated=evaluation.get("concepts_covered") or [],
+                concepts_missing=evaluation.get("concepts_missed") or [],
+                incorrect_claims=evaluation.get("incorrect_claims") or [],
+                depth_level=int(evaluation.get("depth_level") or 2),
+                interviewer_response=evaluation.get("interviewer_response") or "",
+            )
+        except Exception as e:
+            logger.debug(f"QA pair persist note (process_candidate_response): {e}")
+
         summary = evaluation.get("summary") or f"Candidate discussed their approach to {current_q.get('category', 'the question')}."
         session.summaries.append(summary)
 
@@ -1130,6 +1329,19 @@ class InterviewEngine:
         duration = int(session.completed_at - (session.started_at or session.completed_at))
         session.duration_seconds = max(1, duration)
 
+        try:
+            db.update_interview_status(
+                room_code=session.interview_id,
+                status=session.status,
+                user_id=session.clerk_user_id,
+                completed_epoch=session.completed_at,
+                report_available_epoch=session.completed_at + 600.0,
+                duration_seconds=session.duration_seconds,
+                completion_reason=reason,
+            )
+        except Exception as e:
+            logger.debug(f"Completion status DB persist note: {e}")
+
         if session.clerk_user_id and session.clerk_user_id in self.user_interviews:
             for it in self.user_interviews[session.clerk_user_id]:
                 if it.get("roomCode") == session.interview_id or it.get("id") == session.interview_id:
@@ -1229,6 +1441,20 @@ class InterviewEngine:
             session.evaluation_stage_label = "Evaluation complete."
             session.is_evaluating = False
 
+            try:
+                completed_ts = session.completed_at or session.generated_at
+                db.save_interview_report(
+                    interview_id=session.interview_id,
+                    candidate_id=session.clerk_user_id or "",
+                    report=report,
+                    overall_score=float(report.get("overall_score") or 0.0),
+                    status=session.status,
+                    completed_at=completed_ts,
+                    available_at=completed_ts + 600.0,
+                )
+            except Exception as rep_err:
+                logger.warning(f"Persist final report note: {rep_err}")
+
             if session.clerk_user_id and session.clerk_user_id in self.user_interviews:
                 for it in self.user_interviews[session.clerk_user_id]:
                     if it.get("roomCode") == session.interview_id or it.get("id") == session.interview_id:
@@ -1277,6 +1503,20 @@ class InterviewEngine:
             session.evaluation_progress = 100
             session.evaluation_stage_label = "Evaluation complete."
             session.is_evaluating = False
+
+            try:
+                completed_ts = session.completed_at or session.generated_at
+                db.save_interview_report(
+                    interview_id=session.interview_id,
+                    candidate_id=session.clerk_user_id or "",
+                    report=session.final_report,
+                    overall_score=float(session.final_report.get("overall_score") or 0.0),
+                    status=session.status,
+                    completed_at=completed_ts,
+                    available_at=completed_ts + 600.0,
+                )
+            except Exception as rep_err:
+                logger.warning(f"Persist fallback report note: {rep_err}")
 
             if session.clerk_user_id and session.clerk_user_id in self.user_interviews:
                 for it in self.user_interviews[session.clerk_user_id]:

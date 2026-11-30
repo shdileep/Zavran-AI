@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 from backend.main import app
+from backend.database import delete_user_account_data
 from backend.interview_engine import interview_engine
 from backend.providers.email_provider import EmailService, MockConsoleEmailProvider
 
@@ -18,6 +19,8 @@ class TestFullCrossAccountLifecycle(unittest.TestCase):
 
         self.account_a_id = 'usr_YWxpY2VAZXhhbXBsZS5jb20'
         self.account_b_id = 'usr_Ym9iQGV4YW1wbGUuY29t'
+        delete_user_account_data(self.account_a_id, 'alice@example.com')
+        delete_user_account_data(self.account_b_id, 'bob@example.com')
         self.headers_a = {'Authorization': f'Bearer {self.account_a_id}'}
         self.headers_b = {'Authorization': f'Bearer {self.account_b_id}'}
 

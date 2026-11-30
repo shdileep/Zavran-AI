@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy &amp; Cookie Rules — Zavran AI</title>
+  <link rel="icon" type="image/png" href="zevaro.png">
+  <link rel="shortcut icon" type="image/png" href="zevaro.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+  <script src="/zavran-consent.js" defer></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FDFCFC;
+      color: #181B25;
+      -webkit-font-smoothing: antialiased;
+    }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col justify-between px-4 sm:px-6 py-3">
+
+  <!-- Top Header -->
+  <header class="w-full max-w-6xl mx-auto px-5 py-2.5 rounded-2xl bg-white/90 backdrop-blur-md border border-[#EBE8E4] flex items-center justify-between shrink-0">
+    <a href="index.html" class="flex items-center gap-2.5 group">
+      <img src="zevaro.png" alt="Zavran AI Logo" class="w-7 h-7 rounded-lg object-contain">
+      <span class="text-base font-bold tracking-tight text-black">Zavran AI</span>
+    </a>
+    <div class="flex items-center gap-3">
+      <button type="button" onclick="window.ZavranConsent && window.ZavranConsent.openPreferences()" class="px-3.5 py-1.5 rounded-full border border-[#EBE8E4] bg-white hover:bg-[#F7F6F4] text-xs font-semibold text-black transition-colors cursor-pointer">
+        Cookie Preferences
+      </button>
+      <a href="index.html" class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#555555] hover:text-black transition-colors">
+        <span class="material-symbols-outlined text-sm">arrow_back</span>
+        <span>Back</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Single-Screen Content Stage -->
+  <main class="max-w-6xl mx-auto w-full flex-1 min-h-0 flex flex-col justify-center py-3 gap-5">
+    <!-- Compact Title -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[#EBE8E4] shrink-0">
+      <div>
+        <span class="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8A8A8A]">Transparent Privacy &amp; Trust</span>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-black mt-0.5">Privacy &amp; Cookie Rules</h1>
+      </div>
+      <p class="text-xs text-[#666666] sm:text-right">
+        Plain-language commitments on how your data and cookies are protected.
+      </p>
+    </div>
+
+    <!-- 2-Column Single-Screen Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+      <!-- Left: 4 Transparent Privacy Rules -->
+      <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="p-4 rounded-2xl bg-white border border-[#EBE8E4] flex flex-col justify-between gap-2">
+          <div class="w-8 h-8 rounded-xl bg-black text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-base">block</span>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-black">Zero Selling &amp; Zero Ad Trackers</h2>
+            <p class="text-xs text-[#666666] mt-1 leading-relaxed">
+              We never sell your personal data, voice, or transcripts, and we run zero third-party ad pixels.
+            </p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-white border border-[#EBE8E4] flex flex-col justify-between gap-2">
+          <div class="w-8 h-8 rounded-xl bg-black text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-base">mic</span>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-black">Your Interviews Stay Private</h2>
+            <p class="text-xs text-[#666666] mt-1 leading-relaxed">
+              Audio, transcripts, and feedback reports remain strictly private to your authenticated workspace.
+            </p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-white border border-[#EBE8E4] flex flex-col justify-between gap-2">
+          <div class="w-8 h-8 rounded-xl bg-black text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-base">delete_forever</span>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-black">Full Retention &amp; Erasure Control</h2>
+            <p class="text-xs text-[#666666] mt-1 leading-relaxed">
+              Set your own data retention window or permanently erase your account and records anytime.
+            </p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-white border border-[#EBE8E4] flex flex-col justify-between gap-2">
+          <div class="w-8 h-8 rounded-xl bg-black text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-base">verified_user</span>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-black">Strict Session Isolation</h2>
+            <p class="text-xs text-[#666666] mt-1 leading-relaxed">
+              Every session is protected by signed <code class="text-[11px] bg-[#F7F6F4] px-1 rounded">HttpOnly</code> cookies and server-side ownership checks.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Plain-Language Cookie & Data Controls -->
+      <div class="lg:col-span-6 flex flex-col justify-between gap-4 p-5 rounded-2xl bg-white border border-[#EBE8E4]">
+        <div class="flex flex-col gap-3">
+          <h2 class="text-sm font-bold text-black">How We Use Cookies</h2>
+          <p class="text-xs text-[#666666] leading-relaxed">
+            Zavran AI only uses essential first-party cookies to keep you securely signed in and remember your workspace preferences.
+          </p>
+          <div class="flex flex-col gap-2.5 pt-1">
+            <div class="p-3 rounded-xl bg-[#FDFCFC] border border-[#EBE8E4]">
+              <div class="text-xs font-semibold text-black">Essential Authentication</div>
+              <div class="text-[11px] text-[#666666] mt-0.5">Keeps your account and interview sessions secure and active.</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#FDFCFC] border border-[#EBE8E4]">
+              <div class="text-xs font-semibold text-black">Workspace Preferences</div>
+              <div class="text-[11px] text-[#666666] mt-0.5">Remembers your consent choices and audio/interviewer setup.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-[#FDFCFC] border border-[#EBE8E4] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold text-black">Control Your Preferences</div>
+            <div class="text-[11px] text-[#666666] mt-0.5">Update cookie consent or manage data retention in your portal.</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="window.ZavranConsent && window.ZavranConsent.openPreferences()" class="px-4 py-2 rounded-full bg-black text-white text-xs font-semibold hover:bg-[#222222] transition-colors cursor-pointer">
+              Manage Cookies
+            </button>
+            <a href="candidate-portal.html" class="px-4 py-2 rounded-full border border-[#EBE8E4] bg-white text-black text-xs font-semibold hover:bg-[#F7F6F4] transition-colors">
+              Data Settings
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Compact Footer -->
+  <footer class="w-full max-w-6xl mx-auto py-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#8A8A8A] shrink-0">
+    <span>© 2026 Zavran AI Inc. All rights reserved.</span>
+    <div class="flex items-center gap-4">
+      <a href="privacy.html" class="hover:text-black transition-colors">Privacy Rules</a>
+      <button type="button" onclick="window.ZavranConsent && window.ZavranConsent.openPreferences()" class="hover:text-black transition-colors cursor-pointer">Cookie Preferences</button>
+    </div>
+  </footer>
+</body>
+</html>

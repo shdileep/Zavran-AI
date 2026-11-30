@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 from backend.main import app
+from backend.database import delete_user_account_data
 from backend.interview_engine import interview_engine, InterviewSession
 from backend.providers.email_provider import EmailService, MockConsoleEmailProvider
 
@@ -18,6 +19,9 @@ class TestComprehensiveGuardrails(unittest.TestCase):
 
         self.user_a = 'usr_alice_tenant_A'
         self.user_b = 'usr_bob_tenant_B'
+        delete_user_account_data(self.user_a, 'alice@a.com')
+        delete_user_account_data(self.user_b, 'bob@b.com')
+        delete_user_account_data('usr_fresh_login_user', 'usr_fresh_login_user@zaveran.ai')
         self.headers_a = {'Authorization': f'Bearer {self.user_a}'}
         self.headers_b = {'Authorization': f'Bearer {self.user_b}'}
 

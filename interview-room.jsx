@@ -9,38 +9,25 @@ const { useState, useEffect, useRef } = React;
 function InterviewRoom() {
   const urlParams = new URLSearchParams(window.location.search);
   
-  const authUser = (() => {
+  const [authUser, setAuthUser] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('zaveran_auth_user')) || {};
+      return JSON.parse(sessionStorage.getItem('zavran_active_user') || 'null') || {};
     } catch (e) {
       return {};
     }
-  })();
+  });
 
-  const userProfileKey = authUser.id ? ('zaveran_profile_' + encodeURIComponent(authUser.id)) : '';
-  const userInterviewsKey = authUser.id ? ('zaveran_interviews_' + encodeURIComponent(authUser.id)) : '';
+  const [roomCode] = useState(() => decodeURIComponent(urlParams.get('room') || 'ZAV-' + Math.floor(10000 + Math.random() * 90000)));
+  const [bookingMeta, setBookingMeta] = useState({});
 
-  const roomCode = decodeURIComponent(urlParams.get('room') || 'ZAV-' + Math.floor(10000 + Math.random() * 90000));
-
-  // Stored schedule fallback strictly from authenticated user's interviews
-  const storedBooking = (() => {
-    try {
-      if (!userInterviewsKey) return {};
-      const list = JSON.parse(localStorage.getItem(userInterviewsKey)) || [];
-      return list.find(b => b.roomCode === roomCode || b.id === roomCode || b.room_code === roomCode) || list[0] || {};
-    } catch (e) {
-      return {};
-    }
-  })();
-
-  const targetRole = decodeURIComponent(urlParams.get('role') || storedBooking.role || 'Full Stack AI Engineer');
-  const initialInterviewer = decodeURIComponent(urlParams.get('interviewer') || storedBooking.interviewer || 'Zaroon');
-  const orgName = decodeURIComponent(urlParams.get('org') || storedBooking.org || 'Zavran AI Partner');
-  const scheduledDate = decodeURIComponent(urlParams.get('date') || storedBooking.date || 'Today');
-  const scheduledTime = decodeURIComponent(urlParams.get('time') || storedBooking.time || storedBooking.timeSlot || '1:00 AM');
+  const targetRole = decodeURIComponent(urlParams.get('role') || bookingMeta.role || 'Full Stack AI Engineer');
+  const initialInterviewer = decodeURIComponent(urlParams.get('interviewer') || bookingMeta.interviewer || 'Zaroon');
+  const orgName = decodeURIComponent(urlParams.get('org') || bookingMeta.company || bookingMeta.org || 'Zavran AI Partner');
+  const scheduledDate = decodeURIComponent(urlParams.get('date') || bookingMeta.date || 'Today');
+  const scheduledTime = decodeURIComponent(urlParams.get('time') || bookingMeta.time || bookingMeta.timeSlot || '1:00 AM');
 
   const initialScheduledEpoch = (() => {
-    const rawEpoch = urlParams.get('epoch') || storedBooking.scheduled_epoch || storedBooking.scheduledAt;
+    const rawEpoch = urlParams.get('epoch') || bookingMeta.scheduled_epoch || bookingMeta.scheduledAt;
     if (rawEpoch && !isNaN(Number(rawEpoch))) {
       return Number(rawEpoch);
     }
@@ -83,16 +70,30 @@ function InterviewRoom() {
   useEffect(() => {
     const fetchSessionMeta = async () => {
       try {
-        let headers = {};
-        const storedAuth = JSON.parse(localStorage.getItem('zaveran_auth_user') || '{}');
-        const token = localStorage.getItem('clerk_token') || storedAuth.token || storedAuth.id;
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        const res = await fetch(`/api/user/interviews`, { headers });
-        if (res.ok) {
-          const list = await res.json();
+        const fetcher = window.ZavranClient ? window.ZavranClient.apiFetch : fetch;
+        const [meRes, intRes] = await Promise.all([
+          fetcher(`/api/auth/me`, { method: 'GET' }),
+          fetcher(`/api/user/interviews`, { method: 'GET' })
+        ]);
+        if (meRes.ok) {
+          const meJson = await meRes.json();
+          if (meJson && meJson.user) {
+            const u = meJson.user;
+            setAuthUser(u);
+            if (u.name && !u.name.startsWith('user_') && !u.name.startsWith('usr_')) {
+              setCandidateName(u.name);
+            }
+          }
+        }
+        if (intRes.ok) {
+          const data = await intRes.json();
+          const list = Array.isArray(data) ? data : (data.interviews || []);
           const it = list.find(b => b.room_code === roomCode || b.roomCode === roomCode || b.id === roomCode);
-          if (it && it.scheduled_epoch) {
-            setScheduledEpoch(Number(it.scheduled_epoch));
+          if (it) {
+            setBookingMeta(it);
+            if (it.scheduled_epoch) {
+              setScheduledEpoch(Number(it.scheduled_epoch));
+            }
           }
         }
       } catch (e) {}
@@ -111,12 +112,6 @@ function InterviewRoom() {
   // Candidate Name Resolution strictly from authenticated user
   const [candidateName, setCandidateName] = useState(() => {
     try {
-      if (userProfileKey) {
-        const storedProfile = JSON.parse(localStorage.getItem(userProfileKey)) || {};
-        if (storedProfile.name && !storedProfile.name.startsWith('user_') && !storedProfile.name.startsWith('usr_') && !storedProfile.name.startsWith('User ')) {
-          return storedProfile.name;
-        }
-      }
       if (authUser.name && !authUser.name.startsWith('user_') && !authUser.name.startsWith('usr_') && !authUser.name.startsWith('User ')) {
         return authUser.name;
       }
@@ -131,10 +126,12 @@ function InterviewRoom() {
   });
 
   // Selected Interviewer Name & Strategy Badge
+  const isSidra = initialInterviewer.toLowerCase().includes('sidra');
+  const isZohra = initialInterviewer.toLowerCase().includes('zohra');
   const isAarin = initialInterviewer.toLowerCase().includes('aarin');
   const isSoni = initialInterviewer.toLowerCase().includes('soni');
-  const interviewerName = isAarin ? 'Aarin AI' : (isSoni ? 'Soni AI' : 'Zaroon AI');
-  const interviewerTitle = isAarin ? 'Behavioral & Leadership' : (isSoni ? 'Analytical & Product Reasoning' : 'Technical & Domain Rigor');
+  const interviewerName = isSidra ? 'Sidra AI' : (isZohra ? 'Zohra AI' : (isAarin ? 'Aarin AI' : (isSoni ? 'Soni AI' : 'Zaroon AI')));
+  const interviewerTitle = (isSidra || isAarin) ? 'Behavioral & Leadership' : ((isZohra || isSoni) ? 'Analytical & Product Reasoning' : 'Technical & Domain Rigor');
 
   // Stages: 'validation' | 'interview' | 'finished' | 'terminated'
   const [stage, setStage] = useState(() => urlParams.get('stage') || 'validation');
@@ -727,19 +724,29 @@ function InterviewRoom() {
     setSpeakerTestState('playing');
 
     const isZ = interviewerName.toLowerCase().includes('zaroon');
+    const isSidraSample = interviewerName.toLowerCase().includes('sidra');
+    const isZohraSample = interviewerName.toLowerCase().includes('zohra');
     const isA = interviewerName.toLowerCase().includes('aarin');
 
-    if (isZ && !useBrowserFallback) {
-      // Play master Zaroon audio file directly with high volume and humanized natural tempo
-      const audio = new Audio('Zaroon.mp3');
+    const zonosSampleMap = isZ
+      ? { file: 'zonos3_voices/zaroon_cillian_welcome.wav', label: 'Zaroon AI (Cillian voice)' }
+      : (isSidraSample
+          ? { file: 'zonos3_voices/sidra_american_female_welcome.wav', label: 'Sidra AI (American Female voice)' }
+          : (isZohraSample
+              ? { file: 'zonos3_voices/zohra_sravya_welcome.wav', label: 'Zohra AI (Sravya voice)' }
+              : null));
+
+    if (zonosSampleMap && !useBrowserFallback) {
+      // Play exact ZONOS3-Mini voice file directly for Zaroon (Cillian), Sidra (American Female), Zohra (Sravya)
+      const audio = new Audio(zonosSampleMap.file);
       audio.volume = 1.0;
-      audio.playbackRate = 1.05;
+      audio.playbackRate = 1.0;
       currentAudioRef.current = audio;
 
       audio.onplay = () => {
         setIsAIResponding(true);
-        setAiCurrentDialogue('Zaroon AI Master Audio Sample playing...');
-        setInterviewStatusText('Playing Zaroon AI Voice Sample...');
+        setAiCurrentDialogue(`${zonosSampleMap.label} Audio Sample playing...`);
+        setInterviewStatusText(`Playing ${zonosSampleMap.label} Sample...`);
       };
 
       audio.onended = () => {
@@ -750,14 +757,14 @@ function InterviewRoom() {
 
       audio.onerror = () => {
         // Fallback to synthesis or browser voice
-        const sampleGreeting = `Hello ${candidateName}, I am Zaroon, your AI technical interviewer for ${targetRole}. Can you hear my voice clearly?`;
+        const sampleGreeting = `Hello ${candidateName}, I am ${interviewerName}, your AI interviewer for ${targetRole}. Can you hear my voice clearly?`;
         speakAIUtterance(sampleGreeting, () => {
           setSpeakerTestState('confirm');
         });
       };
 
       audio.play().catch(() => {
-        const sampleGreeting = `Hello ${candidateName}, I am Zaroon, your AI technical interviewer for ${targetRole}. Can you hear my voice clearly?`;
+        const sampleGreeting = `Hello ${candidateName}, I am ${interviewerName}, your AI interviewer for ${targetRole}. Can you hear my voice clearly?`;
         speakAIUtterance(sampleGreeting, () => {
           setSpeakerTestState('confirm');
         });
@@ -948,7 +955,8 @@ function InterviewRoom() {
 
     // Synchronize violation to backend server
     try {
-      const resp = await fetch(`${apiBaseUrl}/api/interview/${roomCode}/violation`, {
+      const fetcher = window.ZavranClient ? window.ZavranClient.apiFetch : fetch;
+      const resp = await fetcher(`${apiBaseUrl}/api/interview/${roomCode}/violation`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -956,7 +964,7 @@ function InterviewRoom() {
           details: whatHappened,
           confidence: confidence || 1.0,
           image_base64: snapshot,
-          candidate_id: authUser.id || 'candidate',
+          candidate_id: authUser.clerk_user_id || authUser.id || 'candidate',
         }),
       });
       if (resp.ok) {
@@ -1000,7 +1008,8 @@ function InterviewRoom() {
     }, 3500);
 
     try {
-      await fetch(`${apiBaseUrl}/api/interview/${roomCode}/recovery`, {
+      const fetcher = window.ZavranClient ? window.ZavranClient.apiFetch : fetch;
+      await fetcher(`${apiBaseUrl}/api/interview/${roomCode}/recovery`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1016,7 +1025,8 @@ function InterviewRoom() {
   const triggerAuditSnapshot = async (violationType, description) => {
     const snapshot = captureCurrentFrameBase64();
     try {
-      await fetch(`${apiBaseUrl}/api/interview/${roomCode}/audit-snapshot`, {
+      const fetcher = window.ZavranClient ? window.ZavranClient.apiFetch : fetch;
+      await fetcher(`${apiBaseUrl}/api/interview/${roomCode}/audit-snapshot`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1041,14 +1051,15 @@ function InterviewRoom() {
     setIsSubmittingProtest(true);
 
     try {
-      await fetch(`${apiBaseUrl}/api/interview/${roomCode}/protest`, {
+      const fetcher = window.ZavranClient ? window.ZavranClient.apiFetch : fetch;
+      await fetcher(`${apiBaseUrl}/api/interview/${roomCode}/protest`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           violation_id: protestTargetViolation.id || 'viol_latest',
           reason: protestReason,
           explanation: protestExplanation,
-          candidate_id: authUser.id || 'candidate',
+          candidate_id: authUser.clerk_user_id || authUser.id || 'candidate',
         }),
       });
 
@@ -1102,7 +1113,8 @@ function InterviewRoom() {
     setInterviewStatusText('Synthesizing evaluation metrics...');
 
     try {
-      const response = await fetch(`${apiBaseUrl}/api/interview/${roomCode}/process-response`, {
+      const fetcher = window.ZavranClient ? window.ZavranClient.apiFetch : fetch;
+      const response = await fetcher(`${apiBaseUrl}/api/interview/${roomCode}/process-response`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1196,7 +1208,11 @@ function InterviewRoom() {
 
       const voices = window.speechSynthesis.getVoices() || [];
       const englishVoices = voices.filter(v => (v.lang || '').includes('en'));
-      const preferredVoice = englishVoices.find(v => /natural|guy|james|george|david|google us english|daniel|alex|male|recruiter/i.test(v.name)) || englishVoices[0];
+      const lowerPersona = interviewerName.toLowerCase();
+      const isFemalePersona = lowerPersona.includes('sidra') || lowerPersona.includes('zohra') || lowerPersona.includes('soni');
+      const preferredVoice = isFemalePersona
+        ? (englishVoices.find(v => /aria|jenny|samantha|victoria|karen|zira|female|google us english/i.test(v.name)) || englishVoices[0])
+        : (englishVoices.find(v => /natural|guy|james|george|david|google us english|daniel|alex|male|recruiter/i.test(v.name)) || englishVoices[0]);
       if (preferredVoice) utterance.voice = preferredVoice;
 
       utterance.onstart = () => {
@@ -1225,7 +1241,10 @@ function InterviewRoom() {
   // Zaroon -> Smallest AI Cloned Voice (with seamless browser voice fallback so recruiter ALWAYS speaks)
   // Aarin / Soni -> Existing Voice Engine
   const speakAIUtterance = async (text, onFinish) => {
-    const isZaroon = interviewerName.toLowerCase().includes('zaroon');
+    const lowerName = interviewerName.toLowerCase();
+    const zonosPersona = lowerName.includes('zaroon')
+      ? 'zaroon'
+      : (lowerName.includes('sidra') ? 'sidra' : (lowerName.includes('zohra') ? 'zohra' : null));
 
     if (currentAudioRef.current) {
       try { currentAudioRef.current.pause(); } catch (e) {}
@@ -1235,8 +1254,8 @@ function InterviewRoom() {
       synthRef.current.cancel();
     }
 
-    if (isZaroon) {
-      setInterviewStatusText('Zaroon AI is speaking...');
+    if (zonosPersona) {
+      setInterviewStatusText(`${interviewerName} is speaking...`);
 
       try {
         const res = await fetch(`${apiBaseUrl}/api/voice/synthesize`, {
@@ -1244,7 +1263,7 @@ function InterviewRoom() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             text: text,
-            persona: 'zaroon',
+            persona: zonosPersona,
             interview_id: roomCode,
           }),
         });
@@ -1253,13 +1272,13 @@ function InterviewRoom() {
         if (data && data.success && data.audio_base64) {
           const audio = new Audio('data:audio/wav;base64,' + data.audio_base64);
           audio.volume = 1.0;
-          audio.playbackRate = 1.05; // Lively, clear and humanized speed
+          audio.playbackRate = 1.0;
           currentAudioRef.current = audio;
 
           audio.onplay = () => {
             setIsAIResponding(true);
             setAiCurrentDialogue(text);
-            setInterviewStatusText('Zaroon AI speaking...');
+            setInterviewStatusText(`${interviewerName} speaking...`);
           };
 
           audio.onended = () => {
@@ -1797,22 +1816,8 @@ function InterviewRoom() {
     // Initial Session Validation & Termination Check
     const checkInitialSession = async () => {
       try {
-        let clerkAuthHeader = null;
-        try {
-          const storedAuth = JSON.parse(localStorage.getItem('zaveran_auth_user') || '{}');
-          const clerkUserId = storedAuth.id || storedAuth.userId || storedAuth.clerk_user_id || null;
-          const rawToken = localStorage.getItem('clerk_token') || storedAuth.token || null;
-          if (rawToken) {
-            clerkAuthHeader = rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`;
-          } else if (clerkUserId) {
-            clerkAuthHeader = `Bearer ${clerkUserId}`;
-          }
-        } catch (e) {}
-
-        const headers = {};
-        if (clerkAuthHeader) headers['Authorization'] = clerkAuthHeader;
-
-        const resp = await fetch(`${apiBaseUrl}/api/interview/${roomCode}/session`, { headers });
+        const fetcher = window.ZavranClient ? window.ZavranClient.apiFetch : fetch;
+        const resp = await fetcher(`${apiBaseUrl}/api/interview/${roomCode}/session`, { method: 'GET' });
         if (resp.ok) {
           const json = await resp.json();
           if (json && json.session) {
@@ -1973,50 +1978,32 @@ function InterviewRoom() {
 
     // Validate on server before entry
     try {
-      await fetch(`${apiBaseUrl}/api/interview/${roomCode}/validate-precheck`, {
+      const fetcher = window.ZavranClient ? window.ZavranClient.apiFetch : fetch;
+      await fetcher(`${apiBaseUrl}/api/interview/${roomCode}/validate-precheck`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ checks_passed: true })
       });
     } catch(e) {}
 
-    let clerkUserId = null;
-    let clerkAuthHeader = null;
     try {
-      const storedAuth = JSON.parse(localStorage.getItem('zaveran_auth_user') || '{}');
-      clerkUserId = storedAuth.id || storedAuth.userId || storedAuth.clerk_user_id || null;
-      const rawToken = localStorage.getItem('clerk_token') || storedAuth.token || null;
-      if (rawToken) {
-        clerkAuthHeader = rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`;
-      } else if (clerkUserId) {
-        clerkAuthHeader = `Bearer ${clerkUserId}`;
-      }
-    } catch (e) {}
-
-    const headers = { 'Content-Type': 'application/json' };
-    if (clerkAuthHeader) headers['Authorization'] = clerkAuthHeader;
-
-    try {
-      const startResp = await fetch(`/api/interview/${roomCode}/start`, {
+      const fetcher = window.ZavranClient ? window.ZavranClient.apiFetch : fetch;
+      const startResp = await fetcher(`/api/interview/${roomCode}/start`, {
         method: 'POST',
-        headers: headers
+        headers: { 'Content-Type': 'application/json' }
       });
       if (!startResp.ok) {
         const errJson = await startResp.json().catch(() => ({}));
+        if (startResp.status === 401) {
+          const returnTarget = encodeURIComponent(window.location.pathname.replace(/^\//, '') + window.location.search);
+          window.location.href = `candidate-login.html?redirect=${returnTarget}`;
+          return;
+        }
         alert(errJson.detail || 'Meeting room is locked. Candidates may only enter 5 minutes prior to scheduled start time.');
         return;
       }
     } catch (e) {
       console.warn('Backend start interview notice:', e);
-    }
-
-    if (clerkUserId) {
-      const uKey = 'zaveran_interviews_' + encodeURIComponent(clerkUserId);
-      try {
-        let db = JSON.parse(localStorage.getItem(uKey)) || [];
-        db = db.map(it => (it.roomCode === roomCode || it.id === roomCode) ? { ...it, status: 'in_progress' } : it);
-        localStorage.setItem(uKey, JSON.stringify(db));
-      } catch (e) {}
     }
 
     await enterFullscreenMode();
@@ -2034,7 +2021,8 @@ function InterviewRoom() {
       // Fetch tailored 20-question pool from server session
       let qList = interviewQuestions;
       try {
-        const resp = await fetch(`${apiBaseUrl}/api/interview/${roomCode}/session`);
+        const fetcher = window.ZavranClient ? window.ZavranClient.apiFetch : fetch;
+        const resp = await fetcher(`${apiBaseUrl}/api/interview/${roomCode}/session`, { method: 'GET' });
         if (resp.ok) {
           const json = await resp.json();
           if (json && json.session && json.session.questions && json.session.questions.length > 0) {
@@ -2096,39 +2084,16 @@ function InterviewRoom() {
     speakAIUtterance(closingUtterance);
 
     try {
-      let clerkUserId = null;
-      let clerkAuthHeader = null;
-      try {
-        const storedAuth = JSON.parse(localStorage.getItem('zaveran_auth_user') || '{}');
-        clerkUserId = storedAuth.id || storedAuth.userId || storedAuth.clerk_user_id || null;
-        const rawToken = localStorage.getItem('clerk_token') || storedAuth.token || null;
-        if (rawToken) {
-          clerkAuthHeader = rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`;
-        } else if (clerkUserId) {
-          clerkAuthHeader = `Bearer ${clerkUserId}`;
-        }
-      } catch (e) {}
-
-      const headers = { 'Content-Type': 'application/json' };
-      if (clerkAuthHeader) headers['Authorization'] = clerkAuthHeader;
-
-      await fetch(`/api/interview/${roomCode}/complete`, {
+      const fetcher = window.ZavranClient ? window.ZavranClient.apiFetch : fetch;
+      const clerkUserId = authUser.clerk_user_id || authUser.id || null;
+      await fetcher(`/api/interview/${roomCode}/complete`, {
         method: 'POST',
-        headers: headers,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           clerk_user_id: clerkUserId,
           reason: 'completed',
         }),
       });
-
-      if (clerkUserId) {
-        const uKey = 'zaveran_interviews_' + encodeURIComponent(clerkUserId);
-        try {
-          let db = JSON.parse(localStorage.getItem(uKey)) || [];
-          db = db.map(it => (it.roomCode === roomCode || it.id === roomCode) ? { ...it, status: 'completed' } : it);
-          localStorage.setItem(uKey, JSON.stringify(db));
-        } catch (e) {}
-      }
     } catch (e) {
       console.warn('Backend complete interview error:', e);
     }
@@ -2140,63 +2105,18 @@ function InterviewRoom() {
     if (stage === 'finished') {
       const checkReport = async () => {
         try {
-          let clerkAuthHeader = null;
-          try {
-            const storedAuth = JSON.parse(localStorage.getItem('zaveran_auth_user') || '{}');
-            const clerkUserId = storedAuth.id || storedAuth.userId || storedAuth.clerk_user_id || null;
-            const rawToken = localStorage.getItem('clerk_token') || storedAuth.token || null;
-            if (rawToken) {
-              clerkAuthHeader = rawToken.startsWith('Bearer ') ? rawToken : `Bearer ${rawToken}`;
-            } else if (clerkUserId) {
-              clerkAuthHeader = `Bearer ${clerkUserId}`;
-            }
-          } catch (e) {}
-
-          const headers = {};
-          if (clerkAuthHeader) headers['Authorization'] = clerkAuthHeader;
-
-          const res = await fetch(`${apiBaseUrl}/api/interview/${roomCode}/report`, { headers });
+          const fetcher = window.ZavranClient ? window.ZavranClient.apiFetch : fetch;
+          const res = await fetcher(`${apiBaseUrl}/api/interview/${roomCode}/report`, { method: 'GET' });
           const data = await res.json();
           if (data && data.success) {
             if (data.status === 'ready') {
               setEvalProgress(100);
-              setEvalStageLabel('Deep technical verification completed. Report delivered to Candidate Dashboard.');
+              setEvalStageLabel('Deep technical verification completed. Report persisted to your cross-device Candidate Dashboard.');
               if (pollInterval) clearInterval(pollInterval);
 
-              // Automatically synchronize report and score to Candidate Dashboard
-              try {
-                if (data.report) {
-                  localStorage.setItem('zaveran_report_' + encodeURIComponent(roomCode), JSON.stringify(data.report));
-                }
-                const storedAuth = JSON.parse(localStorage.getItem('zaveran_auth_user') || '{}');
-                const cId = storedAuth.id || storedAuth.userId || storedAuth.clerk_user_id || authUser.id;
-                if (cId) {
-                  const uKey = 'zaveran_interviews_' + encodeURIComponent(cId);
-                  let db = JSON.parse(localStorage.getItem(uKey)) || [];
-                  db = db.map(it => {
-                    if (it.roomCode === roomCode || it.id === roomCode) {
-                      return {
-                        ...it,
-                        status: 'completed',
-                        score: (data.report && data.report.overall_score !== undefined) ? data.report.overall_score : it.score,
-                        report: data.report || it.report
-                      };
-                    }
-                    return it;
-                  });
-                  localStorage.setItem(uKey, JSON.stringify(db));
-                }
-                localStorage.setItem('zaveran_last_completed_interview', JSON.stringify({
-                  roomCode: roomCode,
-                  score: data.report?.overall_score,
-                  completedAt: Date.now()
-                }));
-                window.dispatchEvent(new CustomEvent('zaveran_interview_completed', {
-                  detail: { roomCode, report: data.report }
-                }));
-              } catch (syncErr) {
-                console.warn('Dashboard sync note:', syncErr);
-              }
+              window.dispatchEvent(new CustomEvent('zaveran_interview_completed', {
+                detail: { roomCode, report: data.report }
+              }));
             } else if (data.status === 'evaluating') {
               if (data.progress) setEvalProgress(data.progress);
               if (data.stage_label) setEvalStageLabel(data.stage_label);

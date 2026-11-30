@@ -94,7 +94,9 @@ class SarvamTTSProvider:
 def get_tts_provider(persona: str):
     """
     Explicit Voice Routing Layer enforcing strict persona isolation.
-    Zaroon -> ZaroonTTSProvider (Smallest AI cloned Zaroon voice ONLY)
+    Zaroon -> ZaroonTTSProvider (ZONOS3 Cillian voice)
+    Sidra  -> ZaroonTTSProvider (ZONOS3 American Female voice)
+    Zohra  -> ZaroonTTSProvider (ZONOS3 Sravya voice)
     Aarin  -> BolnaTTSProvider
     Soni   -> SarvamTTSProvider
     """
@@ -102,6 +104,16 @@ def get_tts_provider(persona: str):
 
     if clean_persona in ["zaroon", "zaroon ai"]:
         return ZaroonTTSProvider()
+    elif clean_persona in ["sidra", "sidra ai"]:
+        return ZaroonTTSProvider(
+            zonos3_voice_id=getattr(settings, "ZONOS3_AMERICAN_FEMALE_VOICE_ID", "default_853b30a7338f306e"),
+            persona="sidra",
+        )
+    elif clean_persona in ["zohra", "zohra ai"]:
+        return ZaroonTTSProvider(
+            zonos3_voice_id=getattr(settings, "ZONOS3_SRAVYA_VOICE_ID", "default_c3bb44b62cf13a5c"),
+            persona="zohra",
+        )
     elif clean_persona in ["aarin", "aarin ai"]:
         return BolnaTTSProvider()
     elif clean_persona in ["soni", "soni ai"]:

@@ -5066,8 +5066,15 @@ Room Link: https://zavran.ai/live/ai-l5-synth-902?auth=ephemeral_k39f</textarea>
       showToast('Invite email dispatched successfully to candidate with secure room token!');
     }
 
-    function handleLogout() {
-      localStorage.removeItem('zaveran_company_auth');
+    async function handleLogout() {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      } catch (e) {}
+      try {
+        sessionStorage.clear();
+        localStorage.removeItem('zaveran_companies');
+        localStorage.removeItem('zaveran_company_auth');
+      } catch (e) {}
       window.location.href = 'company-login.html';
     }
 

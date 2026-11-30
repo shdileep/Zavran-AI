@@ -22,19 +22,24 @@ class OpenAIProvider(LLMProvider):
         if not self.api_key:
             raise ValueError("OPENAI_API_KEY is not configured in .env")
 
+        from backend.services.ai_guardrails import ANTI_INJECTION_SYSTEM_GUARD
+        import os as _os
+
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
             "User-Agent": "ZavranAI-Backend/1.0",
         }
 
+        safe_system = f"{system_prompt}{ANTI_INJECTION_SYSTEM_GUARD}"
         payload: Dict[str, Any] = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
+                {"role": "system", "content": safe_system},
+                {"role": "user", "content": user_prompt[:24000]},
             ],
             "temperature": 0.2,
+            "max_tokens": int(_os.getenv("MAX_LLM_OUTPUT_TOKENS", "2200")),
         }
         if response_json:
             payload["response_format"] = {"type": "json_object"}

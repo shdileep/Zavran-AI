@@ -19,7 +19,7 @@ sys.path.insert(0, str(BASE_DIR))
 
 from backend.config import settings, load_env_file
 
-AUDIO_SOURCE_PATH = BASE_DIR / "Zaroon.mp3"
+AUDIO_SOURCE_PATH = BASE_DIR / "zonos3_voices" / "Cillian_en-Irish_M_1.wav"
 ENV_PATH = BASE_DIR / ".env"
 
 
@@ -108,7 +108,7 @@ def clone_zaroon_voice():
         "description": "Zaroon AI - Technical and Domain Rigor Evaluator",
     }
     files = {
-        "file": (AUDIO_SOURCE_PATH.name, audio_bytes, "audio/mpeg"),
+        "file": (AUDIO_SOURCE_PATH.name, audio_bytes, "audio/wav" if AUDIO_SOURCE_PATH.suffix.lower() == ".wav" else "audio/mpeg"),
     }
 
     content_type_header, multipart_body = encode_multipart_formdata(fields, files)

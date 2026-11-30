@@ -66,6 +66,24 @@ class Settings:
     ZAROON_TTS_SAMPLE_RATE: int = int(os.getenv("ZAROON_TTS_SAMPLE_RATE", "24000"))
     ZAROON_TTS_FORMAT: str = os.getenv("ZAROON_TTS_FORMAT", "wav")
 
+    # ZONOS3-Mini Voice Configuration (Zaroon -> Cillian, Sidra -> American Female, Zohra -> Sravya)
+    ZONOS3_BASE_URL: str = os.getenv("ZONOS3_BASE_URL", "http://127.0.0.1:1919")
+    ZONOS3_CILLIAN_VOICE_ID: str = os.getenv("ZONOS3_CILLIAN_VOICE_ID", "default_2c5123a959875341")
+    ZONOS3_CILLIAN_VOICE_FILE: str = os.getenv(
+        "ZONOS3_CILLIAN_VOICE_FILE",
+        str(BASE_DIR / "zonos3_voices" / "Cillian_en-Irish_M_1.wav"),
+    )
+    ZONOS3_AMERICAN_FEMALE_VOICE_ID: str = os.getenv("ZONOS3_AMERICAN_FEMALE_VOICE_ID", "default_853b30a7338f306e")
+    ZONOS3_AMERICAN_FEMALE_VOICE_FILE: str = os.getenv(
+        "ZONOS3_AMERICAN_FEMALE_VOICE_FILE",
+        str(BASE_DIR / "zonos3_voices" / "sidra_american_female_welcome.wav"),
+    )
+    ZONOS3_SRAVYA_VOICE_ID: str = os.getenv("ZONOS3_SRAVYA_VOICE_ID", "default_c3bb44b62cf13a5c")
+    ZONOS3_SRAVYA_VOICE_FILE: str = os.getenv(
+        "ZONOS3_SRAVYA_VOICE_FILE",
+        str(BASE_DIR / "zonos3_voices" / "zohra_sravya_welcome.wav"),
+    )
+
     # Supabase
     SUPABASE_URL: str = os.getenv("SUPABASE_URL") or os.getenv("NEXT_PUBLIC_SUPABASE_URL", "")
     SUPABASE_ANON_KEY: str = os.getenv("SUPABASE_ANON_KEY") or os.getenv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_PUBLISHABLE_KEY", "")

@@ -7,7 +7,7 @@
   <link rel="apple-touch-icon" href="zevaro.png">
 <link href="https://fonts.googleapis.com" rel="preconnect">
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <script id="tailwind-config">
@@ -159,6 +159,39 @@
       box-shadow: 0 0 28px rgba(20, 184, 166, 0.7), 0 0 48px rgba(20, 184, 166, 0.35) !important;
     }
 
+    /* Inner luminous ball inside the fog that blinks according to speaking level and word cadence */
+    .orb-core-ball {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44%;
+      height: 44%;
+      border-radius: 9999px;
+      pointer-events: none;
+      --speak-level: 0;
+      --word-blink: 0;
+      transform: translate(-50%, -50%) scale(calc(0.76 + var(--speak-level) * 0.42 + var(--word-blink) * 0.24));
+      opacity: calc(0.28 + var(--speak-level) * 0.45 + var(--word-blink) * 0.27);
+      filter: blur(calc(3px - var(--word-blink) * 1.6px)) brightness(calc(1 + var(--speak-level) * 0.55 + var(--word-blink) * 0.85));
+      transition: transform 45ms linear, opacity 45ms linear, filter 45ms linear;
+      z-index: 1;
+    }
+    .orb-fluid-wave-1, .orb-fluid-wave-2 { z-index: 2; }
+    .glass-specular-fixed { z-index: 3; }
+
+    #orb-core-zaroon {
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(147, 197, 253, 0.92) 45%, rgba(59, 130, 246, 0) 78%);
+      box-shadow: 0 0 18px rgba(147, 197, 253, 0.85), 0 0 32px rgba(59, 130, 246, 0.6);
+    }
+    #orb-core-sidra {
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(216, 180, 254, 0.92) 45%, rgba(168, 85, 247, 0) 78%);
+      box-shadow: 0 0 18px rgba(216, 180, 254, 0.85), 0 0 32px rgba(168, 85, 247, 0.6);
+    }
+    #orb-core-zohra {
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(153, 246, 228, 0.92) 45%, rgba(20, 184, 166, 0) 78%);
+      box-shadow: 0 0 18px rgba(153, 246, 228, 0.85), 0 0 32px rgba(20, 184, 166, 0.6);
+    }
+
     @keyframes activeLiquidWave1 {
       0% {
         transform: translate3d(-14%, -12%, 0) scale(1.15);
@@ -252,6 +285,7 @@
 </script>
 <!-- Clerk Authentication JS SDK -->
 <script async crossorigin="anonymous" data-clerk-publishable-key="pk_test_ZW5hYmxpbmctbGFicmFkb3ItOTYwMC5jbGVyay5hY2NvdW50cy5kZXYk" src="https://enabling-labrador-9600.clerk.accounts.dev/npm/@clerk/clerk-js@latest/dist/clerk.browser.js" type="text/javascript"></script>
+<script src="/zavran-persistence.js"></script>
 </head>
 <body class="bg-white text-slate-900 min-h-screen flex antialiased selection:bg-slate-900 selection:text-white">
 <!-- ========================================================================= -->
@@ -317,10 +351,7 @@
       </div>
       <div class="flex flex-col truncate">
         <span class="font-headline font-bold text-slate-900 text-xs truncate" id="sidebarCandidateName">Candidate</span>
-        <div class="flex items-center gap-1.5 mt-0.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-          <span class="font-sans text-[10px] text-slate-500 font-medium" id="sidebarCandidateRole">Active Session</span>
-        </div>
+        <span class="font-sans text-[10px] text-slate-500 font-medium truncate empty:hidden mt-0.5" id="sidebarCandidateRole"></span>
       </div>
     </div>
     <button type="button" class="p-1 text-slate-400 hover:text-slate-700 rounded-md hover:bg-white transition-colors cursor-pointer" onclick="toggleSidebarProfileMenu(event)" title="Account Actions">
@@ -411,74 +442,109 @@
 <!-- ===================================================================== -->
 <section class="space-y-8 hidden" id="view-dashboard">
 <!-- Top Hero Card: Zaroon AI Interview Reviewer -->
-<div class="rounded-2xl border border-slate-200 bg-white p-7 relative overflow-hidden shadow-xs hover:border-slate-300 transition-all">
-<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-<div class="space-y-2 max-w-2xl">
-
-<h2 class="font-headline font-bold text-2xl text-slate-950 tracking-tight">Boost Your Interview Skills</h2>
-<p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Review comprehensive telemetry, question-by-question breakdown, and actionable AI feedback to continuously sharpen and improve your technical and behavioral interview performance.
-              </p>
+<div class="rounded-2xl border border-white/90 ring-1 ring-slate-200/80 bg-white/95 backdrop-blur-xl relative overflow-hidden shadow-[0_14px_34px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] hover:shadow-[0_20px_44px_-12px_rgba(15,23,42,0.2)] transition-all duration-300 grid grid-cols-1 lg:grid-cols-12 items-stretch">
+  <div class="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-center gap-3 relative z-10">
+    <div class="space-y-1.5 max-w-xl">
+      <h2 class="font-headline font-bold text-xl text-slate-950 tracking-tight">Boost Your Interview Skills</h2>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Review comprehensive telemetry, question-by-question breakdown, and actionable AI feedback to continuously sharpen and improve your technical and behavioral interview performance.
+      </p>
+    </div>
+    <div class="flex items-center gap-3 pt-0.5">
+      <button id="dashboardHeroActionBtn" class="px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-headline font-semibold text-xs shadow-sm transition-all flex items-center gap-2 group cursor-pointer" onclick="handleDashboardHeroAction()">
+        <span id="dashboardHeroBtnText">Schedule Assessment</span>
+        <span class="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+      </button>
+    </div>
+  </div>
+  <div class="lg:col-span-5 relative h-36 sm:h-40 lg:h-[175px] border-t lg:border-t-0 lg:border-l border-slate-200/80 overflow-hidden bg-slate-100" id="dashboardHeroImageStage">
+    <img src="fav/AI Mock Interview on Laptop.png" alt="Zavran AI Interview Workspace" class="dashboard-hero-img absolute inset-0 w-full h-full object-cover object-center transition-all duration-700 ease-in-out opacity-100 scale-100">
+    <img src="fav/Dashboard_System_Design_Practice.jpg" alt="System Design Mock Interview Practice" class="dashboard-hero-img absolute inset-0 w-full h-full object-cover object-center transition-all duration-700 ease-in-out opacity-0 scale-105">
+    <img src="fav/Dashboard_Performance_Review.jpg" alt="Post-Interview Performance Review" class="dashboard-hero-img absolute inset-0 w-full h-full object-cover object-center transition-all duration-700 ease-in-out opacity-0 scale-105">
+    <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/35 backdrop-blur-md">
+      <button type="button" aria-label="Show image 1" data-hero-dot="0" class="dashboard-hero-dot w-2 h-2 rounded-full bg-white transition-all cursor-pointer"></button>
+      <button type="button" aria-label="Show image 2" data-hero-dot="1" class="dashboard-hero-dot w-2 h-2 rounded-full bg-white/45 hover:bg-white/80 transition-all cursor-pointer"></button>
+      <button type="button" aria-label="Show image 3" data-hero-dot="2" class="dashboard-hero-dot w-2 h-2 rounded-full bg-white/45 hover:bg-white/80 transition-all cursor-pointer"></button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var imgs = document.querySelectorAll('#dashboardHeroImageStage .dashboard-hero-img');
+      var dots = document.querySelectorAll('#dashboardHeroImageStage .dashboard-hero-dot');
+      dots.forEach(function (dot) {
+        dot.addEventListener('click', function () {
+          var targetIdx = parseInt(dot.getAttribute('data-hero-dot'), 10);
+          imgs.forEach(function (img, i) {
+            img.style.opacity = i === targetIdx ? '1' : '0';
+            img.style.transform = i === targetIdx ? 'scale(1)' : 'scale(1.04)';
+          });
+          dots.forEach(function (d, i) {
+            d.className = i === targetIdx
+              ? 'dashboard-hero-dot w-2.5 h-2 rounded-full bg-white transition-all cursor-pointer'
+              : 'dashboard-hero-dot w-2 h-2 rounded-full bg-white/45 hover:bg-white/80 transition-all cursor-pointer';
+          });
+        });
+      });
+    })();
+  </script>
 </div>
-<div class="flex items-center gap-3 shrink-0">
-<button id="dashboardHeroActionBtn" class="px-5 py-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-headline font-semibold text-xs shadow-sm transition-all flex items-center gap-2 group cursor-pointer" onclick="handleDashboardHeroAction()">
-<span id="dashboardHeroBtnText">Schedule Assessment</span>
-<span class="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
-</button>
-</div>
-</div>
-</div>
-<!-- 3 Separate Statistic Cards -->
+<!-- 3 Separate Statistic Cards (Glass Mirror Style) -->
 <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-<!-- Card 1: Interview Rate -->
-<div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-slate-300 transition-all">
-<div class="flex items-center justify-between text-slate-500 mb-2">
-<span class="text-xs font-medium uppercase font-sans tracking-wider">Interview Rate</span>
-<span class="material-symbols-outlined text-[20px] text-slate-400">trending_up</span>
-</div>
-<div class="space-y-1 my-1">
-<div class="font-headline font-bold text-3xl text-slate-950" id="dashboardInterviewRate">0%</div>
+  <!-- Card 1: Interview Rate -->
+  <div class="relative rounded-2xl border border-white/90 ring-1 ring-slate-200/80 bg-gradient-to-br from-white/95 via-slate-50/70 to-white/90 backdrop-blur-xl p-5 shadow-[0_12px_30px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] hover:shadow-[0_18px_38px_-12px_rgba(15,23,42,0.2)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"></div>
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <span class="text-[11px] font-semibold uppercase font-sans tracking-[0.08em] text-slate-600">Interview Rate</span>
+      <span class="w-8 h-8 rounded-xl bg-slate-900/5 border border-slate-200/70 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[18px] text-slate-700">trending_up</span>
+      </span>
+    </div>
+    <div class="my-1">
+      <div class="font-headline font-bold text-3xl text-slate-950 tracking-tight" id="dashboardInterviewRate">0%</div>
+    </div>
+    <div class="w-full bg-slate-200/70 h-1.5 rounded-full mt-3 overflow-hidden">
+      <div class="bg-slate-950 h-1.5 rounded-full transition-all duration-500" id="dashboardInterviewRateBar" style="width: 0%"></div>
+    </div>
+  </div>
 
-</div>
-<div class="w-full bg-slate-100 h-1.5 rounded-full mt-3 overflow-hidden">
-<div class="bg-slate-950 h-1.5 rounded-full transition-all duration-500" id="dashboardInterviewRateBar" style="width: 0%"></div>
-</div>
-</div>
-<!-- Card 2: Successful Interviews -->
-<div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-slate-300 transition-all">
-<div class="flex items-center justify-between text-slate-500 mb-2">
-<span class="text-xs font-medium uppercase font-sans tracking-wider">Successful Interviews</span>
-<span class="material-symbols-outlined text-[20px] text-emerald-600">check_circle</span>
-</div>
-<div class="space-y-1 my-1">
-<div class="font-headline font-bold text-3xl text-slate-950" id="dashboardSuccessCount">0</div>
+  <!-- Card 2: Successful Interviews -->
+  <div class="relative rounded-2xl border border-white/90 ring-1 ring-slate-200/80 bg-gradient-to-br from-white/95 via-emerald-50/35 to-white/90 backdrop-blur-xl p-5 shadow-[0_12px_30px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] hover:shadow-[0_18px_38px_-12px_rgba(15,23,42,0.2)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"></div>
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <span class="text-[11px] font-semibold uppercase font-sans tracking-[0.08em] text-slate-600">Successful Interviews</span>
+      <span class="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-200/70 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[18px] text-emerald-600">check_circle</span>
+      </span>
+    </div>
+    <div class="my-1">
+      <div class="font-headline font-bold text-3xl text-slate-950 tracking-tight" id="dashboardSuccessCount">0</div>
+    </div>
+  </div>
 
-</div>
-
-</div>
-<!-- Card 3: Unsuccessful Interviews -->
-<div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between hover:border-slate-300 transition-all">
-<div class="flex items-center justify-between text-slate-500 mb-2">
-<span class="text-xs font-medium uppercase font-sans tracking-wider">Unsuccessful Interviews</span>
-<span class="material-symbols-outlined text-[20px] text-amber-600">error_outline</span>
-</div>
-<div class="space-y-1 my-1">
-<div class="font-headline font-bold text-3xl text-slate-950" id="dashboardUnsuccessCount">0</div>
-
-</div>
-
-</div>
+  <!-- Card 3: Unsuccessful Interviews -->
+  <div class="relative rounded-2xl border border-white/90 ring-1 ring-slate-200/80 bg-gradient-to-br from-white/95 via-amber-50/35 to-white/90 backdrop-blur-xl p-5 shadow-[0_12px_30px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] hover:shadow-[0_18px_38px_-12px_rgba(15,23,42,0.2)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between overflow-hidden">
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"></div>
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <span class="text-[11px] font-semibold uppercase font-sans tracking-[0.08em] text-slate-600">Unsuccessful Interviews</span>
+      <span class="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-200/70 flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[18px] text-amber-600">error_outline</span>
+      </span>
+    </div>
+    <div class="my-1">
+      <div class="font-headline font-bold text-3xl text-slate-950 tracking-tight" id="dashboardUnsuccessCount">0</div>
+    </div>
+  </div>
 </div>
 <!-- Recent Interviews Table -->
-<div class="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
-<div class="px-6 py-4.5 border-b border-slate-200 flex items-center justify-between">
+<div class="rounded-2xl border border-white/90 ring-1 ring-slate-200/80 bg-white/95 backdrop-blur-xl shadow-[0_14px_34px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] overflow-hidden">
+<div class="px-6 py-4 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/60 border-b border-slate-200/80 flex items-center justify-between gap-4">
 <div>
-<h3 class="font-headline font-bold text-base text-slate-950">Recent Interviews</h3>
+<h3 class="font-headline font-bold text-base text-slate-950 tracking-tight">Recent Interviews</h3>
 <p class="text-xs text-slate-500 mt-0.5">Summary of latest AI evaluations and simulation sessions.</p>
 </div>
-<button class="text-xs font-semibold text-slate-900 hover:text-slate-600 flex items-center gap-1 transition-colors cursor-pointer" onclick="switchTab('history')">
-<span class="">View full history</span>
-<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<button class="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-900 flex items-center gap-1 shadow-2xs transition-all cursor-pointer" onclick="switchTab('history')">
+<span>View full history</span>
+<span class="material-symbols-outlined text-[15px]">chevron_right</span>
 </button>
 </div>
 <div class="overflow-x-auto">
@@ -509,7 +575,7 @@
 
   <!-- Outer Floating Card Container -->
   <div class="max-w-3xl mx-auto py-2">
-    <div class="rounded-3xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/50 overflow-hidden relative transition-all" id="scheduleCardContainer">
+    <div class="rounded-3xl border border-white/90 ring-1 ring-slate-200/80 bg-white/95 backdrop-blur-xl shadow-[0_18px_44px_-14px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] overflow-hidden relative transition-all" id="scheduleCardContainer">
       
       <!-- Card Header with Steps & Progress -->
       <div class="bg-gradient-to-b from-slate-50/80 to-white px-6 sm:px-9 pt-7 pb-5 border-b border-slate-100">
@@ -659,7 +725,7 @@
         <div id="step-screen-4" class="schedule-step-screen hidden space-y-5">
           <div class="flex items-start justify-between">
             <div>
-              <h3 class="font-headline font-bold text-base text-slate-950 tracking-tight">Choose Your AI Recruiter &amp; Evaluator</h3>
+              <h3 class="font-headline font-bold text-base text-slate-950 tracking-tight">Choose Your Interviewer</h3>
               <p class="text-xs text-slate-500 mt-0.5">Select a calibrated AI persona with specialized domain rigor and voice synthesis engine.</p>
             </div>
           </div>
@@ -684,6 +750,7 @@
               <div class="flex items-center justify-center my-2">
                 <div class="orb-container" style="box-shadow: rgba(59, 130, 246, 0.4) 0px 0px 24px, rgba(59, 130, 246, 0.18) 0px 0px 40px; border-radius: 9999px; overflow: hidden;">
                   <img alt="Zaroon AI" class="static-orb-base" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC05LypyD3K4M2vNQWJ-f0DpDT8kVj-lgGYXGc3xyfU0WFEChjMRN1Ty7KDk8kq5HIhPDxQu_B-ph3EtBKlgcRjcEa4oWCed2H68g-khggvaIsYnE5wvcVijHQA9x4vNFPsslsc9kP8bZ8MpJt8ertWveQ5eGuZYKi565T9Oa6TM3WT_yYRqf4h3aGn28DqoANvSuGq-U7Socw5lCfwqMNBiVoYnQJC-8QHCToSkx2kkajHCytZLE5KysqCsyY6mrH7ZVQ" style="object-fit: cover; transform-origin: center center; transform: scale(1.65) !important;">
+                  <div class="orb-core-ball" id="orb-core-zaroon"></div>
                   <div class="orb-fluid-wave-1 fluid-blue-1"></div>
                   <div class="orb-fluid-wave-2 fluid-blue-2"></div>
                   <div class="glass-specular-fixed" style="box-shadow: rgba(255, 255, 255, 0.6) 0px 2px 6px inset, rgba(15, 23, 42, 0.1) 0px -2px 6px inset;"></div>
@@ -698,7 +765,7 @@
                   </div>
                 </div>
                 <div class="w-full flex items-center justify-center px-2 text-slate-700">
-                  <button id="btn-audio-zaroon" onclick="toggleVoiceAudio(event, 'zaroon', 'Zaroon.mp3', 'Hello, I am Zaroon, your AI technical recruiter.')" class="w-8 h-8 rounded-full border-2 border-slate-900 text-slate-900 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer" type="button">
+                  <button id="btn-audio-zaroon" onclick="toggleVoiceAudio(event, 'zaroon', 'zonos3_voices/zaroon_cillian_welcome.wav', 'Welcome to Zavran AI, I\'m Zaroon.')" class="w-8 h-8 rounded-full border-2 border-slate-900 text-slate-900 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer" type="button">
                     <svg id="icon-play-zaroon" class="w-4 h-4 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
                     <svg id="icon-pause-zaroon" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path></svg>
                   </button>
@@ -723,6 +790,7 @@
               <div class="flex items-center justify-center my-2">
                 <div class="orb-container" style="box-shadow: rgba(168, 85, 247, 0.4) 0px 0px 24px, rgba(168, 85, 247, 0.18) 0px 0px 40px; border-radius: 9999px; overflow: hidden;">
                   <img alt="Sidra AI" class="static-orb-base" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDsT5d413MgGKNlwaO09jUqHW7HEN01Vm6CKTY87HpjVqrlqLEGrQqwjzPNQF5HH71OhweRHiA-F4G-btRn3UFOWDfOH5U-3S7RwtGfQ8yuUZuRA9XnbSp7poQN6yCYNuwVrjv0IFnuacGKwfip0xHRsSsYmbwFiiSdnNkn_ZIGJv-cdJl4hcwZWXPt1PLWmeDPUJl4iwtgf0yheiddRiJjtoEGJLIT0ziIfnqTPcyYN8lxrVt4n2_leQ" style="object-fit: cover; transform-origin: center center; transform: scale(1.65) !important;">
+                  <div class="orb-core-ball" id="orb-core-sidra"></div>
                   <div class="orb-fluid-wave-1 fluid-purple-1"></div>
                   <div class="orb-fluid-wave-2 fluid-purple-2"></div>
                   <div class="glass-specular-fixed" style="box-shadow: rgba(255, 255, 255, 0.6) 0px 2px 6px inset, rgba(15, 23, 42, 0.1) 0px -2px 6px inset;"></div>
@@ -737,7 +805,7 @@
                   </div>
                 </div>
                 <div class="w-full flex items-center justify-center px-2 text-slate-700">
-                  <button id="btn-audio-sidra" onclick="toggleVoiceAudio(event, 'sidra', null, 'Hello, I am Sidra, your AI behavioral recruiter. I focus on situational scenarios and leadership.')" class="w-8 h-8 rounded-full border-2 border-slate-900 text-slate-900 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer" type="button">
+                  <button id="btn-audio-sidra" onclick="toggleVoiceAudio(event, 'sidra', 'zonos3_voices/sidra_american_female_welcome.wav', 'Welcome to Zavran AI, I\'m Sidra.')" class="w-8 h-8 rounded-full border-2 border-slate-900 text-slate-900 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer" type="button">
                     <svg id="icon-play-sidra" class="w-4 h-4 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
                     <svg id="icon-pause-sidra" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path></svg>
                   </button>
@@ -762,6 +830,7 @@
               <div class="flex items-center justify-center my-2">
                 <div class="orb-container" style="box-shadow: rgba(20, 184, 166, 0.4) 0px 0px 24px, rgba(20, 184, 166, 0.18) 0px 0px 40px; border-radius: 9999px; overflow: hidden;">
                   <img alt="Zohra AI" class="static-orb-base" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDL9bS9q1P99f-CfZ2Wk97dGCCG1ygSs864jzSeQE7rYK_MNjS8Ak4kB0ZIajiOLK5FesuL4YzQt6hmo8lrFrXZbtqmAqq4YlvUvqvGXldvo_S60okFYh8dKYcv8V_GdrWMfivA2Ap9ATqakp16PPWr0ziVP73SF5fbihkK8s-bEjAO96BYbqpuOHvHFO3t9pJrztezc6Xu9Ey_2f9XPJtT7dxnv78KoVwBU_loBtz-x5kbBbZbqtBl2Q" style="object-fit: cover; transform-origin: center center; transform: scale(1.65) !important;">
+                  <div class="orb-core-ball" id="orb-core-zohra"></div>
                   <div class="orb-fluid-wave-1 fluid-teal-1"></div>
                   <div class="orb-fluid-wave-2 fluid-teal-2"></div>
                   <div class="glass-specular-fixed" style="box-shadow: rgba(255, 255, 255, 0.6) 0px 2px 6px inset, rgba(15, 23, 42, 0.1) 0px -2px 6px inset;"></div>
@@ -776,7 +845,7 @@
                   </div>
                 </div>
                 <div class="w-full flex items-center justify-center px-2 text-slate-700">
-                  <button id="btn-audio-zohra" onclick="toggleVoiceAudio(event, 'zohra', null, 'Hello, I am Zohra, your AI analytical recruiter. We will explore structured reasoning and algorithms.')" class="w-8 h-8 rounded-full border-2 border-slate-900 text-slate-900 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer" type="button">
+                  <button id="btn-audio-zohra" onclick="toggleVoiceAudio(event, 'zohra', 'zonos3_voices/zohra_sravya_welcome.wav', 'Welcome to Zavran AI, I\'m Zohra.')" class="w-8 h-8 rounded-full border-2 border-slate-900 text-slate-900 flex items-center justify-center hover:bg-slate-100 transition cursor-pointer" type="button">
                     <svg id="icon-play-zohra" class="w-4 h-4 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
                     <svg id="icon-pause-zohra" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path></svg>
                   </button>
@@ -910,7 +979,7 @@
 </div>
 </div>
 <!-- Filter Bar -->
-<div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3 text-xs">
+<div class="p-4 rounded-2xl border border-white/90 ring-1 ring-slate-200/80 bg-white/95 backdrop-blur-xl shadow-[0_10px_26px_-12px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.95)] flex flex-wrap items-center justify-between gap-3 text-xs">
 <div class="flex items-center gap-2.5 flex-1 min-w-[240px]">
 <div class="relative w-full max-w-sm">
 <span class="material-symbols-outlined absolute left-3 top-2.5 text-[17px] text-slate-400">search</span>
@@ -922,7 +991,9 @@
 <select class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700 bg-white font-medium focus:ring-1 focus:ring-slate-950 focus:border-slate-950" id="historyFilterStatus" onchange="filterHistoryTable()">
 <option value="All">All Statuses</option>
 <option value="Completed">Completed</option>
-<option value="Uncompleted">Uncompleted</option>
+<option value="Scheduled">Scheduled</option>
+<option value="Incomplete">Incomplete</option>
+<option value="Cancelled">Cancelled</option>
 </select>
 <!-- Date Range Selector -->
 <select class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700 bg-white font-medium focus:ring-1 focus:ring-slate-950 focus:border-slate-950">
@@ -933,7 +1004,7 @@
 </div>
 </div>
 <!-- Structured Table -->
-<div class="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+<div class="rounded-2xl border border-white/90 ring-1 ring-slate-200/80 bg-white/95 backdrop-blur-xl shadow-[0_14px_34px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] overflow-hidden">
 <div class="overflow-x-auto">
 <table class="w-full text-left border-collapse text-xs" id="historyMainTable">
 <thead>
@@ -956,91 +1027,106 @@
 <!-- TAB 3: PROFILE SECTION (#view-profile) — UNIFIED RICH RESUME ARCHITECTURE -->
 <section class="space-y-6 hidden" id="view-profile">
 
-  <!-- Top Candidate Card (Real Candidate Profile Information) -->
-  <div class="rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-7 shadow-xs">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-5 border-b border-slate-100">
-      <div class="flex items-center gap-4 sm:gap-5">
-        <div class="relative group cursor-pointer" onclick="triggerProfilePhotoUpload()" title="Click to upload profile photo">
-          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-950 text-white font-headline font-bold text-xl sm:text-2xl flex items-center justify-center ring-2 ring-slate-100 shadow-sm transition-transform overflow-hidden" id="profileAvatarContainer">
-            <span id="profileAvatarInitials">--</span>
-            <img id="profileAvatarImg" class="hidden w-full h-full object-cover rounded-2xl" src="" alt="Profile Picture">
-          </div>
-          <span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-white" id="onlineIndicator"></span>
-          <div class="absolute inset-0 bg-slate-950/40 rounded-2xl opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white">
-            <span class="material-symbols-outlined text-lg">photo_camera</span>
-          </div>
-          <input type="file" id="profilePhotoFileInput" class="hidden" accept="image/*" onchange="handleProfilePhotoUpload(event)">
-        </div>
-        <div class="space-y-1">
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <h2 class="font-headline font-bold text-xl sm:text-2xl text-slate-950 tracking-tight" id="profileNameDisplay">Candidate</h2>
-          </div>
-          <div class="text-xs text-slate-600 flex items-center gap-3 flex-wrap pt-0.5 font-sans">
-            <span class="inline-flex items-center gap-1.5" id="profileEmailContainer">
+  <!-- Top Candidate Card (Compact Full Left-Side Photo Split Layout) -->
+  <div class="rounded-2xl border border-white/90 ring-1 ring-slate-200/80 bg-white/95 backdrop-blur-xl relative overflow-hidden shadow-[0_14px_34px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] flex flex-col sm:flex-row items-stretch">
+    <!-- Left Side: Compact Full-Height Profile Photo -->
+    <div class="w-full sm:w-40 md:w-44 min-h-[130px] shrink-0 relative border-b sm:border-b-0 sm:border-r border-slate-200/80 overflow-hidden bg-slate-950 group cursor-pointer flex items-center justify-center" id="profileAvatarContainer" onclick="triggerProfilePhotoUpload()" title="Click to upload profile photo">
+      <span id="profileAvatarInitials" class="font-headline font-bold text-3xl text-white tracking-tight select-none">--</span>
+      <img id="profileAvatarImg" class="hidden absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500" src="" alt="Profile Picture" style="image-rendering: high-quality;">
+      <div class="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-1.5 transition-opacity text-white text-xs font-semibold">
+        <span class="material-symbols-outlined text-base">photo_camera</span>
+        <span>Update Photo</span>
+      </div>
+      <input type="file" id="profilePhotoFileInput" class="hidden" accept="image/*" onchange="handleProfilePhotoUpload(event)">
+    </div>
+
+    <!-- Right Side: 2-Column Contact + Resume Layout -->
+    <div class="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4">
+      <div class="flex flex-col md:flex-row md:items-stretch justify-between gap-5">
+        <!-- Contact Info Column -->
+        <div class="flex-1 flex flex-col justify-center space-y-2">
+          <h2 class="font-headline font-bold text-xl text-slate-950 tracking-tight" id="profileNameDisplay">Candidate</h2>
+          <div class="text-xs text-slate-600 flex flex-col gap-1.5 font-sans">
+            <span class="inline-flex items-center gap-2" id="profileEmailContainer">
               <span class="material-symbols-outlined text-[15px] text-slate-400">mail</span>
               <span id="profileEmailDisplay"></span>
             </span>
-            <span class="hidden inline-flex items-center gap-1.5" id="profilePhoneContainer">
+            <span class="hidden inline-flex items-center gap-2" id="profilePhoneContainer">
               <span class="material-symbols-outlined text-[15px] text-slate-400">phone</span>
               <span id="profilePhoneDisplay"></span>
             </span>
-            <span class="hidden inline-flex items-center gap-1.5" id="profileLocationContainer">
+            <span class="hidden inline-flex items-center gap-2" id="profileLocationContainer">
               <span class="material-symbols-outlined text-[15px] text-slate-400">location_on</span>
               <span id="profileLocationDisplay"></span>
             </span>
           </div>
-        </div>
-      </div>
-      
-      <!-- Profile Action Controls -->
-      <div class="flex items-center gap-2 self-start sm:self-auto">
-        <button class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer" onclick="toggleEditProfileModal()">
-          <span class="material-symbols-outlined text-[16px] text-slate-600">edit</span>
-          Edit Contact Info
-        </button>
-        <input accept=".pdf,.docx,.txt,.json,.md" class="hidden" id="realResumeInput" onchange="handleRealResumeUpload(event)" type="file">
-      </div>
-    </div>
-
-    <!-- Active Resume Info & Actions Bar (Visible when resume is uploaded) -->
-    <div id="activeResumeBanner" class="hidden mt-4 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-      <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-lg bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[18px]">description</span>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-headline font-bold text-slate-900" id="currentResumeName">resume.pdf</span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-sans font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">PARSED &amp; ACTIVE</span>
+          <div class="flex items-center gap-2 flex-wrap pt-1">
+            <a id="profileGithubLink" href="#" target="_blank" rel="noopener noreferrer" title="GitHub Profile" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+              <span>GitHub</span>
+            </a>
+            <a id="profileLinkedinLink" href="#" target="_blank" rel="noopener noreferrer" title="LinkedIn Profile" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50/70 hover:bg-blue-100/70 text-blue-700 text-xs font-semibold transition-colors">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+              <span>LinkedIn</span>
+            </a>
           </div>
-          <p class="text-[11px] text-slate-500 font-sans mt-0.5" id="currentResumeMeta">Uploaded &amp; Segmented into real profile sections</p>
+        </div>
+
+        <!-- Right Resume & Edit Column -->
+        <div class="md:border-l md:border-slate-200/80 md:pl-6 flex flex-col justify-between gap-3 md:min-w-[260px]">
+          <div class="flex justify-end">
+            <button type="button" class="p-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer" onclick="toggleEditProfileModal()" title="Edit Contact Info">
+              <span class="material-symbols-outlined text-[16px] block">edit</span>
+            </button>
+            <input accept=".pdf,.docx,.txt,.json,.md" class="hidden" id="realResumeInput" onchange="handleRealResumeUpload(event)" type="file">
+          </div>
+
+          <!-- Shown when NO resume is uploaded -->
+          <div id="noResumeUploadBox" class="flex justify-end">
+            <button type="button" class="px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer" onclick="document.getElementById('realResumeInput').click()">
+              <span class="material-symbols-outlined text-[16px]">cloud_upload</span>
+              <span>Upload Resume</span>
+            </button>
+          </div>
+
+          <!-- Active Resume Info & Actions (Visible when resume is uploaded) -->
+          <div id="activeResumeBanner" class="hidden flex flex-col gap-3 text-xs">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]">description</span>
+              </div>
+              <div class="min-w-0">
+                <div class="font-headline font-bold text-slate-900 truncate" id="currentResumeName">resume.pdf</div>
+                <p class="text-[11px] text-slate-500 font-sans mt-0.5" id="currentResumeMeta">Uploaded</p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+              <button type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs" onclick="document.getElementById('realResumeInput').click()">
+                <span class="material-symbols-outlined text-[14px]">upload_file</span>
+                <span>Replace</span>
+              </button>
+              <button type="button" class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer" onclick="deleteResumeAndReset()">
+                <span class="material-symbols-outlined text-[14px]">delete</span>
+                <span>Delete</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Delete Resume & Replace Buttons -->
-      <div class="flex items-center gap-2">
-        <button class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer" onclick="document.getElementById('realResumeInput').click()">
-          <span class="material-symbols-outlined text-[14px]">refresh</span>
-          Replace File
-        </button>
-        <button class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50/50 hover:bg-rose-100/70 text-rose-700 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer" onclick="deleteResumeAndReset()">
-          <span class="material-symbols-outlined text-[14px]">delete</span>
-          Delete Resume &amp; Clear Sections
-        </button>
-      </div>
-    </div>
-
-    <!-- Parsing Progress Indicator -->
-    <div id="parsingProgressContainer" class="hidden mt-4 p-4 rounded-xl bg-slate-900 text-white space-y-2 animate-in fade-in">
-      <div class="flex items-center justify-between text-xs">
-        <div class="flex items-center gap-2">
-          <span class="material-symbols-outlined text-base animate-spin text-indigo-400">progress_activity</span>
-          <span id="parsingProgressText" class="font-medium">Parsing resume document...</span>
+      <!-- Parsing Progress Indicator -->
+      <div id="parsingProgressContainer" class="hidden p-4 rounded-xl bg-slate-900 text-white space-y-2 animate-in fade-in">
+        <div class="flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-base animate-spin text-indigo-400">progress_activity</span>
+            <span id="parsingProgressText" class="font-medium">Parsing resume document...</span>
+          </div>
+          <span id="parsingProgressPercent" class="font-sans text-indigo-300">45%</span>
         </div>
-        <span id="parsingProgressPercent" class="font-sans text-indigo-300">45%</span>
-      </div>
-      <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-        <div id="parsingProgressBar" class="h-full bg-indigo-500 transition-all duration-300 rounded-full" style="width: 45%;"></div>
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="parsingProgressBar" class="h-full bg-indigo-500 transition-all duration-300 rounded-full" style="width: 45%;"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1084,7 +1170,7 @@
 </div>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 <!-- Card 1: Account Preferences -->
-<div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+<div class="rounded-2xl border border-white/90 ring-1 ring-slate-200/80 bg-gradient-to-br from-white/95 via-slate-50/60 to-white/90 backdrop-blur-xl p-6 shadow-[0_12px_30px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] hover:shadow-[0_18px_38px_-12px_rgba(15,23,42,0.18)] transition-all space-y-4">
 <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
 <span class="material-symbols-outlined text-[20px] text-slate-800">person</span>
 <h3 class="font-headline font-bold text-sm text-slate-950">Account Preferences</h3>
@@ -1122,7 +1208,7 @@
 </div>
 </div>
 <!-- Card 2: Interview Preferences -->
-<div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+<div class="rounded-2xl border border-white/90 ring-1 ring-slate-200/80 bg-gradient-to-br from-white/95 via-slate-50/60 to-white/90 backdrop-blur-xl p-6 shadow-[0_12px_30px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] hover:shadow-[0_18px_38px_-12px_rgba(15,23,42,0.18)] transition-all space-y-4">
 <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
 <span class="material-symbols-outlined text-[20px] text-slate-800">mic</span>
 <h3 class="font-headline font-bold text-sm text-slate-950">Interview Preferences</h3>
@@ -1160,7 +1246,7 @@
 </div>
 </div>
 <!-- Card 3: Notification Settings -->
-<div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+<div class="rounded-2xl border border-white/90 ring-1 ring-slate-200/80 bg-gradient-to-br from-white/95 via-slate-50/60 to-white/90 backdrop-blur-xl p-6 shadow-[0_12px_30px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] hover:shadow-[0_18px_38px_-12px_rgba(15,23,42,0.18)] transition-all space-y-4">
 <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
 <span class="material-symbols-outlined text-[20px] text-slate-800">notifications_active</span>
 <h3 class="font-headline font-bold text-sm text-slate-950">Notification Settings</h3>
@@ -1190,7 +1276,7 @@
 </div>
 </div>
 <!-- Card 4: Security & Privacy -->
-<div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+<div class="rounded-2xl border border-white/90 ring-1 ring-slate-200/80 bg-gradient-to-br from-white/95 via-slate-50/60 to-white/90 backdrop-blur-xl p-6 shadow-[0_12px_30px_-12px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.95)] hover:shadow-[0_18px_38px_-12px_rgba(15,23,42,0.18)] transition-all space-y-4">
 <div class="flex items-center gap-2 border-b border-slate-100 pb-3">
 <span class="material-symbols-outlined text-[20px] text-slate-800">shield</span>
 <h3 class="font-headline font-bold text-sm text-slate-950">Security &amp; Privacy</h3>
@@ -1327,45 +1413,297 @@
 <!-- ========================================================================= -->
 <!-- 5-MINUTE MEETING READY ALERT MODAL -->
 <!-- ========================================================================= -->
+<style>
+  #meetingReadyAlertModal .modal-card {
+    width: 100%;
+    max-width: 480px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 20px;
+    padding: 28px 26px 24px;
+    box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.22), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  #meetingReadyAlertModal .hero-icon-wrap {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #0F172A;
+    box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.08);
+    margin-bottom: 14px;
+  }
+  #meetingReadyAlertModal .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 14px;
+    border-radius: 9999px;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    color: #334155;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-bottom: 14px;
+  }
+  #meetingReadyAlertModal .modal-title {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: #0F172A;
+    max-width: 420px;
+    margin-bottom: 6px;
+  }
+  #meetingReadyAlertModal .modal-subtitle {
+    font-size: 13.5px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: #475569;
+    max-width: 400px;
+    margin-bottom: 18px;
+  }
+  #meetingReadyAlertModal .details-card {
+    width: 100%;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 2px 16px;
+    margin-bottom: 12px;
+    text-align: left;
+  }
+  #meetingReadyAlertModal .detail-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+  }
+  #meetingReadyAlertModal .detail-row + .detail-row {
+    border-top: 1px solid #E2E8F0;
+  }
+  #meetingReadyAlertModal .detail-label-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #64748B;
+    font-size: 13px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+  #meetingReadyAlertModal .label-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #475569;
+    flex-shrink: 0;
+  }
+  #meetingReadyAlertModal .detail-value,
+  #meetingReadyAlertModal .session-code {
+    font-size: 13px;
+    font-weight: 600;
+    color: #0F172A;
+    text-align: right;
+  }
+  #meetingReadyAlertModal .session-code {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+  }
+  #meetingReadyAlertModal .timer-banner {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 14px;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+    margin-bottom: 18px;
+  }
+  #meetingReadyAlertModal .timer-label-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+  }
+  #meetingReadyAlertModal .timer-value {
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #0F172A;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    padding: 2px 10px;
+    border-radius: 7px;
+  }
+  #meetingReadyAlertModal .actions {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  #meetingReadyAlertModal .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 20px;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  #meetingReadyAlertModal .btn-secondary {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    color: #334155;
+    min-width: 112px;
+  }
+  #meetingReadyAlertModal .btn-secondary:hover {
+    background: #F8FAFC;
+    border-color: #94A3B8;
+    color: #0F172A;
+  }
+  #meetingReadyAlertModal .btn-primary {
+    background: #0F172A;
+    border: 1px solid #0F172A;
+    color: #FFFFFF;
+    min-width: 148px;
+    box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.22);
+  }
+  #meetingReadyAlertModal .btn-primary:hover {
+    background: #1E293B;
+    border-color: #1E293B;
+    box-shadow: 0 6px 16px -2px rgba(15, 23, 42, 0.28);
+  }
+</style>
 <div id="meetingReadyAlertModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
-  <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 text-center space-y-4 animate-in zoom-in-95">
-    <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
-      <span class="material-symbols-outlined text-3xl animate-pulse">videocam</span>
-    </div>
-    <div class="space-y-1.5">
-      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-        Room is Ready to Join
-      </span>
-      <h3 class="font-headline font-bold text-xl text-slate-950 tracking-tight" id="alertModalTitle">
-        Dear Candidate, your meeting room is ready!
-      </h3>
-      <p class="text-xs text-slate-600 leading-relaxed" id="alertModalMessage">
-        Your scheduled AI interview simulation room has been calibrated and is waiting for you.
-      </p>
+  <div class="modal-card animate-in zoom-in-95" role="dialog" aria-labelledby="alertModalTitle" aria-describedby="alertModalMessage">
+    <div class="hero-icon-wrap" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="10" r="8"/>
+        <circle cx="12" cy="10" r="3"/>
+        <path d="M7 22h10"/>
+        <path d="M12 18v4"/>
+      </svg>
     </div>
 
-    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-left space-y-1.5 font-sans">
-      <div class="flex items-center justify-between">
-        <span class="text-slate-500">Target Role</span>
-        <span class="font-semibold text-slate-900" id="alertModalRole">AI Engineer</span>
+    <div class="status-pill">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="m9 12 2 2 4-4"/>
+      </svg>
+      <span>Room is Ready to Join</span>
+    </div>
+
+    <h3 class="modal-title" id="alertModalTitle">Dear Candidate, your meeting room is ready!</h3>
+    <p class="modal-subtitle" id="alertModalMessage">
+      Your scheduled AI interview simulation room has been calibrated and is waiting for you.
+    </p>
+
+    <div class="details-card">
+      <div class="detail-row">
+        <div class="detail-label-group">
+          <span class="label-icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/>
+              <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>
+              <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>
+              <path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>
+            </svg>
+          </span>
+          <span>Company</span>
+        </div>
+        <span class="detail-value" id="alertModalCompany">Zavran AI Partner</span>
       </div>
-      <div class="flex items-center justify-between">
-        <span class="text-slate-500">AI Evaluator</span>
-        <span class="font-semibold text-slate-900" id="alertModalInterviewer">Zaroon</span>
+
+      <div class="detail-row">
+        <div class="detail-label-group">
+          <span class="label-icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="14" x="2" y="7" rx="2" ry="2"/>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+            </svg>
+          </span>
+          <span>Target Role</span>
+        </div>
+        <span class="detail-value" id="alertModalRole">Full Stack AI Engineer</span>
       </div>
-      <div class="flex items-center justify-between">
-        <span class="text-slate-500">Session Room</span>
-        <span class="font-semibold text-indigo-600 font-sans" id="alertModalRoom">ZAV-22134</span>
+
+      <div class="detail-row">
+        <div class="detail-label-group">
+          <span class="label-icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 8V4H8"/>
+              <rect width="16" height="12" x="4" y="8" rx="2"/>
+              <path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>
+            </svg>
+          </span>
+          <span>Interviewer</span>
+        </div>
+        <span class="detail-value" id="alertModalInterviewer">Zaroon</span>
+      </div>
+
+      <div class="detail-row">
+        <div class="detail-label-group">
+          <span class="label-icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 4h3a2 2 0 0 1 2 2v14"/>
+              <path d="M2 20h3"/><path d="M13 20h9"/><path d="M10 12v.01"/>
+              <path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z"/>
+            </svg>
+          </span>
+          <span>Session Room</span>
+        </div>
+        <span class="session-code" id="alertModalRoom">ZAV-22134</span>
       </div>
     </div>
 
-    <div class="flex items-center justify-center gap-3 pt-2">
-      <button type="button" onclick="closeMeetingReadyAlert()" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer">
-        Close
+    <div class="timer-banner" aria-live="polite">
+      <div class="timer-label-group">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>Interview starts in</span>
+      </div>
+      <span class="timer-value" id="countdownTimer">04:59</span>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" onclick="closeMeetingReadyAlert()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18"/>
+          <path d="m6 6 12 12"/>
+        </svg>
+        <span>Close</span>
       </button>
-      <button type="button" id="alertModalJoinBtn" onclick="launchInterviewRoomFromAlert()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-headline text-xs font-bold transition-all shadow-md shadow-emerald-700/20 flex items-center gap-2 cursor-pointer">
-        <span class="material-symbols-outlined text-[16px]">meeting_room</span>
+      <button type="button" class="btn btn-primary" id="alertModalJoinBtn" onclick="launchInterviewRoomFromAlert()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+          <polyline points="10 17 15 12 10 7"/>
+          <line x1="15" x2="3" y1="12" y2="12"/>
+        </svg>
         <span>Join Now</span>
       </button>
     </div>
@@ -1402,90 +1740,71 @@
 
     function getAuthToken() {
       try {
-        const storedAuth = JSON.parse(localStorage.getItem('zaveran_auth_user') || '{}');
-        return localStorage.getItem('clerk_token') || storedAuth.token || storedAuth.id || storedAuth.userId || null;
-      } catch (e) {
-        return null;
-      }
+        sessionStorage.removeItem('zavran_session_token');
+      } catch (e) {}
+      return null;
     }
 
     let authUser = null;
     try {
-      authUser = JSON.parse(localStorage.getItem('zaveran_auth_user')) || null;
+      authUser = JSON.parse(sessionStorage.getItem('zavran_active_user') || 'null');
     } catch(e) {
       authUser = null;
     }
 
-    // Hydrate active auth user if an active session is present
-    if (authUser && authUser.email && localStorage.getItem('zaveran_users')) {
-      try {
-        let usersDb = JSON.parse(localStorage.getItem('zaveran_users')) || [];
-        if (usersDb.length > 0) {
-          let matched = usersDb.find(u => u.email && u.email.toLowerCase() === authUser.email.toLowerCase());
-          if (matched) {
-            authUser.name = authUser.name && authUser.name !== 'Candidate' ? authUser.name : matched.name;
-            authUser.id = matched.id || authUser.id;
-            authUser.avatarUrl = authUser.avatarUrl || matched.avatarUrl || '';
-            localStorage.setItem('zaveran_auth_user', JSON.stringify(authUser));
-          }
-        }
-      } catch(e) {}
+    let scheduledInterviewsCache = [];
+    let isHistoryInitialLoad = true;
+    let candidateDossier = [];
+
+    function showPortalSyncBanner(message, isError = false, onRetry = null) {
+      let banner = document.getElementById('zavranPortalSyncBanner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'zavranPortalSyncBanner';
+        banner.className = 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg border text-xs font-medium flex items-center gap-2.5 transition-all';
+        document.body.appendChild(banner);
+      }
+      banner.className = isError
+        ? 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg border bg-rose-50 text-rose-900 border-rose-200 text-xs font-medium flex items-center gap-2.5'
+        : 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg border bg-slate-900 text-white border-slate-800 text-xs font-medium flex items-center gap-2.5';
+      banner.innerHTML = `
+        <span class="material-symbols-outlined text-base ${isError ? 'text-rose-600' : 'text-emerald-400 animate-spin'}">${isError ? 'cloud_off' : 'sync'}</span>
+        <span class="flex-1">${escapeHtml(message)}</span>
+      `;
+      if (isError && typeof onRetry === 'function') {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-[11px] cursor-pointer';
+        btn.innerText = 'Retry';
+        btn.onclick = () => {
+          banner.remove();
+          onRetry();
+        };
+        banner.appendChild(btn);
+      }
+      banner.classList.remove('hidden');
     }
 
-    function getUserProfileKey() {
-      const currentId = (authUser && (authUser.id || authUser.userId)) || '';
-      const currentEm = (authUser && authUser.email ? authUser.email.toLowerCase().trim() : '') || '';
-      return currentId ? ('zaveran_profile_' + encodeURIComponent(currentId)) : (currentEm ? ('zaveran_profile_' + encodeURIComponent(currentEm)) : 'zaveran_profile_anon');
+    function hidePortalSyncBanner() {
+      const banner = document.getElementById('zavranPortalSyncBanner');
+      if (banner) banner.remove();
     }
 
-    function getUserDossierKey() {
-      const currentId = (authUser && (authUser.id || authUser.userId)) || '';
-      const currentEm = (authUser && authUser.email ? authUser.email.toLowerCase().trim() : '') || '';
-      return currentId ? ('zaveran_dossier_' + encodeURIComponent(currentId)) : (currentEm ? ('zaveran_dossier_' + encodeURIComponent(currentEm)) : 'zaveran_dossier_anon');
-    }
-
-    function getUserInterviewsKey() {
-      const currentId = (authUser && (authUser.id || authUser.userId)) || '';
-      return currentId ? ('zaveran_interviews_' + encodeURIComponent(currentId)) : 'zaveran_interviews_anon';
-    }
-
-    let candidateProfile = null;
-    try {
-      candidateProfile = JSON.parse(localStorage.getItem(getUserProfileKey())) || null;
-    } catch(e) {
-      candidateProfile = null;
-    }
-
-    if (!candidateProfile) {
-      candidateProfile = {
-        name: (authUser && authUser.name && authUser.name !== 'Candidate') ? authUser.name : "Candidate",
-        role: "",
-        email: (authUser && authUser.email) || "",
-        location: "",
-        phone: "",
-        avatarUrl: (authUser && authUser.avatarUrl) || "",
-        resumeFileName: "",
-        resumeMeta: "",
-        isUploaded: false
-      };
-    }
+    let candidateProfile = {
+      name: (authUser && authUser.name && authUser.name !== 'Candidate') ? authUser.name : "Candidate",
+      role: "",
+      email: (authUser && authUser.email) || "",
+      location: "",
+      phone: "",
+      avatarUrl: (authUser && authUser.avatarUrl) || "",
+      resumeFileName: "",
+      resumeMeta: "",
+      isUploaded: false
+    };
 
     if (candidateProfile.role) {
       candidateProfile.role = cleanRoleTitle(candidateProfile.role);
     }
-    if ((!candidateProfile.name || candidateProfile.name === 'Candidate') && authUser && authUser.name && authUser.name !== 'Candidate') {
-      candidateProfile.name = authUser.name;
-    }
-    if ((!candidateProfile.email || candidateProfile.email === 'candidate@zaveran.ai') && authUser && authUser.email) {
-      candidateProfile.email = authUser.email;
-    }
-    if (!candidateProfile.avatarUrl && authUser && authUser.avatarUrl) {
-      candidateProfile.avatarUrl = authUser.avatarUrl;
-    }
-
-    try {
-      localStorage.setItem(getUserProfileKey(), JSON.stringify(candidateProfile));
-    } catch(e) {}
 
     // -------------------------------------------------------------------------
     // 1. TAB SWITCHING CONTROLLER (INSTANT REFRESH & PERSISTENT ROUTING)
@@ -1899,7 +2218,7 @@
       formData.append('file', file);
 
       try {
-        const res = await fetch('/api/rag/upload-resume', {
+        const res = await ZavranClient.apiFetch('/api/rag/upload-resume', {
           method: 'POST',
           body: formData
         });
@@ -2037,7 +2356,9 @@
       clearTimeout(bankSearchDebounce);
       bankSearchDebounce = setTimeout(async () => {
         try {
-          const res = await fetch(`/api/rag/search?q=${encodeURIComponent(q)}&limit=4`);
+          const res = await (window.ZavranClient && window.ZavranClient.apiFetch
+            ? window.ZavranClient.apiFetch(`/api/rag/search?q=${encodeURIComponent(q)}&limit=4`)
+            : fetch(`/api/rag/search?q=${encodeURIComponent(q)}&limit=4`, { credentials: 'include' }));
           if (res.ok) {
             const data = await res.json();
             if (data.results && data.results.length > 0) {
@@ -2045,11 +2366,11 @@
               resultsEl.innerHTML = data.results.map(r => `
                 <div class="p-2 rounded-lg bg-slate-900 border border-slate-700 text-xs space-y-1">
                   <div class="flex items-center justify-between text-[10px] text-slate-400">
-                    <span class="font-semibold text-cyan-300">${r.role || r.category}</span>
-                    <span class="font-mono">${r.doc_name} • p.${r.page}</span>
+                    <span class="font-semibold text-cyan-300">${escapeHtml(r.role || r.category || '')}</span>
+                    <span class="font-mono">${escapeHtml(r.doc_name || '')} • p.${escapeHtml(r.page ?? '')}</span>
                   </div>
-                  <p class="text-slate-200 text-[11px]">${r.question}</p>
-                  ${r.answer ? `<p class="text-[10px] text-slate-400 line-clamp-2"><strong>Ans:</strong> ${r.answer}</p>` : ''}
+                  <p class="text-slate-200 text-[11px]">${escapeHtml(r.question || '')}</p>
+                  ${r.answer ? `<p class="text-[10px] text-slate-400 line-clamp-2"><strong>Ans:</strong> ${escapeHtml(r.answer)}</p>` : ''}
                 </div>
               `).join('');
             } else {
@@ -2093,6 +2414,94 @@ Requirements:
     let activeAudioObj = null;
     let activePlayingPersona = null;
     let audioProgressTimer = null;
+    let portalAudioCtx = null;
+    let portalAnalyser = null;
+    let portalOrbRaf = null;
+    let orbSmoothedLevel = 0;
+    let orbWordBlink = 0;
+    let orbMovingAvg = 0.05;
+
+    function updateOrbCore(personaId, level, blink) {
+      const core = document.getElementById(`orb-core-${personaId}`);
+      if (core) {
+        core.style.setProperty('--speak-level', level.toFixed(3));
+        core.style.setProperty('--word-blink', blink.toFixed(3));
+      }
+    }
+
+    function startOrbAudioVisualizer(audio, personaId) {
+      if (portalOrbRaf) {
+        cancelAnimationFrame(portalOrbRaf);
+        portalOrbRaf = null;
+      }
+      orbSmoothedLevel = 0;
+      orbWordBlink = 0;
+      orbMovingAvg = 0.04;
+
+      let freqData = null;
+      let timeData = null;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!portalAudioCtx) portalAudioCtx = new AudioCtx();
+          if (portalAudioCtx.state === 'suspended') {
+            portalAudioCtx.resume().catch(() => {});
+          }
+          const source = portalAudioCtx.createMediaElementSource(audio);
+          portalAnalyser = portalAudioCtx.createAnalyser();
+          portalAnalyser.fftSize = 256;
+          portalAnalyser.smoothingTimeConstant = 0.55;
+          source.connect(portalAnalyser);
+          portalAnalyser.connect(portalAudioCtx.destination);
+          freqData = new Uint8Array(portalAnalyser.frequencyBinCount);
+          timeData = new Uint8Array(portalAnalyser.fftSize);
+        }
+      } catch (e) {
+        portalAnalyser = null;
+      }
+
+      const tick = () => {
+        if (activePlayingPersona !== personaId || !activeAudioObj) return;
+
+        let level = 0;
+        if (portalAnalyser && timeData && freqData) {
+          portalAnalyser.getByteTimeDomainData(timeData);
+          let sumSq = 0;
+          for (let i = 0; i < timeData.length; i++) {
+            const v = (timeData[i] - 128) / 128;
+            sumSq += v * v;
+          }
+          const rms = Math.sqrt(sumSq / timeData.length);
+
+          portalAnalyser.getByteFrequencyData(freqData);
+          let vocalSum = 0;
+          const startBin = 2;
+          const endBin = Math.min(28, freqData.length);
+          for (let i = startBin; i < endBin; i++) {
+            vocalSum += freqData[i] / 255;
+          }
+          const vocalAvg = vocalSum / Math.max(1, endBin - startBin);
+          level = Math.min(1, Math.max(rms * 3.4, vocalAvg * 1.45));
+
+          // Word / syllable onset blink when speaking energy spikes above moving average
+          if (level > orbMovingAvg * 1.38 && level > 0.14) {
+            orbWordBlink = 1.0;
+          }
+          orbMovingAvg = orbMovingAvg * 0.88 + level * 0.12;
+        } else if (!activeAudioObj.paused) {
+          const t = activeAudioObj.currentTime || 0;
+          level = 0.25 + 0.45 * Math.abs(Math.sin(t * 9.5)) * (0.6 + 0.4 * Math.sin(t * 3.1));
+          if (Math.sin(t * 14.0) > 0.85) orbWordBlink = 0.9;
+        }
+
+        orbSmoothedLevel = orbSmoothedLevel * 0.65 + level * 0.35;
+        orbWordBlink *= 0.78;
+        updateOrbCore(personaId, orbSmoothedLevel, orbWordBlink);
+        portalOrbRaf = requestAnimationFrame(tick);
+      };
+
+      portalOrbRaf = requestAnimationFrame(tick);
+    }
 
     function selectInterviewer(name, cardEl) {
       scheduleData.interviewer = name;
@@ -2135,10 +2544,10 @@ Requirements:
       if (playIcon) playIcon.classList.add('hidden');
       if (pauseIcon) pauseIcon.classList.remove('hidden');
 
-      if (audioSrc && audioSrc.endsWith('.mp3')) {
+      if (audioSrc && /\.(mp3|wav|ogg)$/i.test(audioSrc)) {
         const audio = new Audio(audioSrc);
         audio.volume = 1.0;
-        audio.playbackRate = 1.05;
+        audio.playbackRate = 1.0;
         activeAudioObj = audio;
 
         audio.ontimeupdate = () => {
@@ -2156,7 +2565,9 @@ Requirements:
           runSynthSpeech(fallbackText, personaId, progressBar);
         };
 
-        audio.play().catch(() => {
+        audio.play().then(() => {
+          startOrbAudioVisualizer(audio, personaId);
+        }).catch(() => {
           runSynthSpeech(fallbackText, personaId, progressBar);
         });
       } else {
@@ -2173,12 +2584,22 @@ Requirements:
 
         let synthStart = Date.now();
         const estDuration = 4000;
+        let synthWordPulse = 0;
         if (audioProgressTimer) clearInterval(audioProgressTimer);
         audioProgressTimer = setInterval(() => {
           const elapsed = Date.now() - synthStart;
           const pct = Math.min(100, (elapsed / estDuration) * 100);
           if (progressBar) progressBar.style.width = `${pct}%`;
-        }, 100);
+          synthWordPulse *= 0.72;
+          const speechBase = 0.25 + 0.25 * Math.abs(Math.sin(elapsed * 0.015));
+          updateOrbCore(personaId, speechBase, synthWordPulse);
+        }, 60);
+
+        utterance.onboundary = (ev) => {
+          if (!ev.name || ev.name === 'word') {
+            synthWordPulse = 1.0;
+          }
+        };
 
         utterance.onend = () => {
           stopAllAudioPlayback();
@@ -2200,6 +2621,10 @@ Requirements:
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch(e) {}
       }
+      if (portalOrbRaf) {
+        cancelAnimationFrame(portalOrbRaf);
+        portalOrbRaf = null;
+      }
       if (audioProgressTimer) {
         clearInterval(audioProgressTimer);
         audioProgressTimer = null;
@@ -2208,6 +2633,7 @@ Requirements:
       ['zaroon', 'sidra', 'zohra'].forEach(id => {
         const card = document.getElementById(`card-${id}`);
         if (card) card.classList.remove('is-speaking');
+        updateOrbCore(id, 0, 0);
 
         const playIcon = document.getElementById(`icon-play-${id}`);
         const pauseIcon = document.getElementById(`icon-pause-${id}`);
@@ -2369,7 +2795,7 @@ Requirements:
       const candidateEmail = candidateProfile.email || "";
 
       document.getElementById('confirmCandidateGreeting').innerText = `Dear ${candidateName}, your interview has been successfully scheduled.`;
-      document.getElementById('confirmInterviewer').innerText = `${scheduleData.interviewer} (AI Evaluator)`;
+      document.getElementById('confirmInterviewer').innerText = `${scheduleData.interviewer}`;
       document.getElementById('confirmRole').innerText = scheduleData.targetRole;
       document.getElementById('confirmOrg').innerText = scheduleData.organization;
       document.getElementById('confirmDateTime').innerText = `${scheduleData.date} • ${scheduleData.timeSlot}`;
@@ -2405,14 +2831,10 @@ Requirements:
         createdAt: new Date().toISOString()
       };
 
-      const token = getAuthToken();
-      const headers = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
       try {
-        await fetch('/api/user/interviews/schedule', {
+        showPortalSyncBanner('Saving your scheduled interview...');
+        const schedRes = await ZavranClient.apiFetch('/api/user/interviews/schedule', {
           method: 'POST',
-          headers: headers,
           body: JSON.stringify({
             room_code: randomCode,
             role: scheduleData.targetRole,
@@ -2425,11 +2847,20 @@ Requirements:
             email: candidateEmail
           })
         });
+        if (!schedRes.ok) {
+          const errJson = await schedRes.json().catch(() => ({}));
+          throw new Error(errJson.detail || 'Could not save interview schedule');
+        }
+        const schedJson = await schedRes.json();
+        const savedInterview = (schedJson && schedJson.interview) || newBooking;
+        scheduledInterviewsCache = [
+          savedInterview,
+          ...scheduledInterviewsCache.filter(b => (b.roomCode !== randomCode && b.id !== randomCode))
+        ];
 
         // Pre-initialize session with extracted resume & role
-        fetch('/api/interview/prepare', {
+        ZavranClient.apiFetch('/api/interview/prepare', {
           method: 'POST',
-          headers: headers,
           body: JSON.stringify({
             interview_id: randomCode,
             candidate_name: candidateName,
@@ -2440,22 +2871,16 @@ Requirements:
             jd_text: scheduleData.jobDescription || ""
           })
         }).catch(err => console.warn('Interview prep notice:', err));
+        hidePortalSyncBanner();
       } catch (e) {
-        console.warn('Backend interview scheduling note:', e);
+        showPortalSyncBanner(e.message || 'Failed to persist scheduled interview.', true, () => confirmScheduleBooking());
+        isBookingInProgress = false;
+        return;
       }
 
-      try {
-        let scheduledDb = JSON.parse(localStorage.getItem(getUserInterviewsKey())) || [];
-        // Strict deduplication by roomCode and id
-        scheduledDb = scheduledDb.filter(b => (b.roomCode !== randomCode && b.id !== randomCode));
-        scheduledDb.unshift(newBooking);
-        localStorage.setItem(getUserInterviewsKey(), JSON.stringify(scheduledDb));
-      } catch (e) {}
-
       // Dispatch branded Interview Scheduled email
-      fetch('/api/interview/schedule-email', {
+      ZavranClient.apiFetch('/api/interview/schedule-email', {
         method: 'POST',
-        headers: headers,
         body: JSON.stringify({
           candidate_name: candidateName,
           email: candidateEmail,
@@ -2474,11 +2899,56 @@ Requirements:
       setTimeout(() => { isBookingInProgress = false; }, 1000);
     }
 
+    function parseInterviewWindowMs(booking) {
+      if (!booking) return null;
+      let startMs = null;
+      if (booking.scheduled_epoch && !isNaN(Number(booking.scheduled_epoch))) {
+        startMs = Number(booking.scheduled_epoch) * 1000;
+      } else if (booking.date && (booking.time || booking.timeSlot)) {
+        const rawTime = String(booking.time || booking.timeSlot || '').split('–')[0].split('-')[0].trim();
+        let dateStr = String(booking.date).trim();
+        if (dateStr.toLowerCase() === 'today') {
+          const d = new Date();
+          dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        const dm = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const tm = rawTime.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+        if (dm && tm) {
+          let hour = parseInt(tm[1], 10);
+          const min = parseInt(tm[2], 10);
+          const ampm = tm[3] ? tm[3].toUpperCase() : '';
+          if (ampm === 'PM' && hour < 12) hour += 12;
+          if (ampm === 'AM' && hour === 12) hour = 0;
+          startMs = new Date(parseInt(dm[1], 10), parseInt(dm[2], 10) - 1, parseInt(dm[3], 10), hour, min, 0, 0).getTime();
+        } else {
+          const fallback = new Date(`${dateStr} ${rawTime}`);
+          if (!isNaN(fallback.getTime())) startMs = fallback.getTime();
+        }
+      }
+      if (!startMs || isNaN(startMs)) return null;
+      const durationMins = Number(booking.duration_minutes || booking.duration || 30);
+      const endMs = startMs + (isNaN(durationMins) || durationMins <= 0 ? 30 : durationMins) * 60 * 1000;
+      return { startMs, endMs };
+    }
+
+    function getEffectiveInterviewStatus(booking, now) {
+      const s = ((booking && booking.status) || 'scheduled').toLowerCase();
+      if (s === 'completed') return 'completed';
+      if (s === 'cancelled' || s === 'unsuccessful' || s === 'failed') return 'cancelled';
+      if (s === 'incomplete' || s === 'expired' || s === 'missed') return 'incomplete';
+      const win = parseInterviewWindowMs(booking);
+      const nowMs = (now || new Date()).getTime();
+      if (win && nowMs > win.endMs) {
+        return 'incomplete';
+      }
+      return s || 'scheduled';
+    }
+
     let latestUserInterview = null;
 
     function handleDashboardHeroAction() {
       if (latestUserInterview) {
-        const s = (latestUserInterview.status || '').toLowerCase();
+        const s = getEffectiveInterviewStatus(latestUserInterview, new Date());
         if (s === 'completed') {
           const scoreLabel = latestUserInterview.score ? `${latestUserInterview.score}%` : 'Evaluated';
           openReviewModal(latestUserInterview.role || 'Assessment Role', latestUserInterview.date || 'Recent', scoreLabel);
@@ -2489,6 +2959,8 @@ Requirements:
             latestUserInterview.interviewer || 'Zaroon',
             latestUserInterview.company || latestUserInterview.org || 'Zavran AI Partner'
           );
+        } else if (s === 'incomplete') {
+          switchTab('schedule');
         } else {
           switchTab('history');
         }
@@ -2509,12 +2981,15 @@ Requirements:
       latestUserInterview = data.length > 0 ? data[0] : null;
 
       if (heroBtnText) {
+        const latestStatus = latestUserInterview ? getEffectiveInterviewStatus(latestUserInterview, new Date()) : '';
         if (!latestUserInterview) {
           heroBtnText.innerText = "Schedule Assessment";
-        } else if ((latestUserInterview.status || '').toLowerCase() === 'completed') {
+        } else if (latestStatus === 'completed') {
           heroBtnText.innerText = "Review Latest Report";
-        } else if ((latestUserInterview.status || '').toLowerCase() === 'in_progress') {
+        } else if (latestStatus === 'in_progress') {
           heroBtnText.innerText = "Resume Live Session";
+        } else if (latestStatus === 'incomplete') {
+          heroBtnText.innerText = "Reschedule Assessment";
         } else {
           heroBtnText.innerText = "View Scheduled Session";
         }
@@ -2550,13 +3025,13 @@ Requirements:
       const evaluatedScores = [];
 
       data.forEach(b => {
-        const s = (b.status || '').toLowerCase();
+        const s = getEffectiveInterviewStatus(b, new Date());
         if (s === 'completed') {
           completedCount++;
           if (b.score !== null && b.score !== undefined && typeof b.score === 'number' && b.score > 0) {
             evaluatedScores.push(b.score);
           }
-        } else if (s === 'unsuccessful' || s === 'cancelled' || s === 'failed') {
+        } else if (s === 'cancelled' || s === 'incomplete') {
           unsuccessCount++;
         }
       });
@@ -2575,20 +3050,33 @@ Requirements:
       if (successEl) successEl.innerText = completedCount.toString();
       if (unsuccessEl) unsuccessEl.innerText = unsuccessCount.toString();
 
+      function formatDisplayDate(rawDate) {
+        if (!rawDate) return 'Today';
+        const s = String(rawDate).trim();
+        const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (m) {
+          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          const mon = months[parseInt(m[2], 10) - 1];
+          if (mon) return `${parseInt(m[3], 10)} ${mon} ${m[1]}`;
+        }
+        return s;
+      }
+
       if (recentBody) {
         const top5 = data.slice(0, 5);
         recentBody.innerHTML = top5.map(booking => {
-          const s = (booking.status || 'scheduled').toLowerCase();
+          const s = getEffectiveInterviewStatus(booking, new Date());
           const isFinished = s === 'completed';
           const isInProgress = s === 'in_progress';
-          const isCancelled = s === 'cancelled' || s === 'unsuccessful';
+          const isIncomplete = s === 'incomplete';
+          const isCancelled = s === 'cancelled';
 
           return `
             <tr class="hover:bg-slate-50 transition-colors">
-              <td class="py-3.5 px-6 font-sans text-slate-500">${escapeHtml(booking.date || 'Today')}</td>
+              <td class="py-3.5 px-6 font-sans text-slate-500">${escapeHtml(formatDisplayDate(booking.date || 'Today'))}</td>
               <td class="py-3.5 px-6 font-semibold text-slate-950">${escapeHtml(booking.role || 'AI Assessment')}</td>
               <td class="py-3.5 px-6 text-slate-600">${escapeHtml(booking.company || booking.org || 'Zavran AI Partner')}</td>
-              <td class="py-3.5 px-6 text-slate-600">${escapeHtml(booking.interviewer || booking.interviewer_name || 'Zaroon')} (AI Evaluator)</td>
+              <td class="py-3.5 px-6 text-slate-600">${escapeHtml(booking.interviewer || booking.interviewer_name || 'Zaroon')}</td>
               <td class="py-3.5 px-6">
                 ${isFinished ? `
                   <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-sans font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -2599,6 +3087,11 @@ Requirements:
                   <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-sans font-semibold bg-blue-50 text-blue-700 border border-blue-200 animate-pulse">
                     <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
                     In Progress
+                  </span>
+                ` : isIncomplete ? `
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-sans font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                    Incomplete
                   </span>
                 ` : isCancelled ? `
                   <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-sans font-medium bg-slate-100 text-slate-600 border border-slate-200">
@@ -2621,6 +3114,10 @@ Requirements:
                   <button class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors cursor-pointer shadow-2xs" onclick="launchInterviewRoom('${booking.roomCode || booking.id}', '${escapeHtml(booking.role || 'Full Stack AI Engineer').replace(/'/g, "\\'")}', '${escapeHtml(booking.interviewer || 'Zaroon').replace(/'/g, "\\'")}', '${escapeHtml(booking.company || booking.org || 'Zavran AI Partner').replace(/'/g, "\\'")}')">
                     Resume
                   </button>
+                ` : isIncomplete ? `
+                  <button class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 font-semibold text-xs transition-colors cursor-pointer" onclick="switchTab('schedule')">
+                    Reschedule
+                  </button>
                 ` : isCancelled ? `
                   <span class="text-xs text-slate-400">Cancelled</span>
                 ` : `
@@ -2635,49 +3132,66 @@ Requirements:
       }
     }
 
-    // Render user-isolated scheduled interviews
+    // Render user-isolated scheduled & completed interviews strictly from server/Supabase
     async function renderScheduledInterviewsInHistory() {
       const historyTableBody = document.getElementById('historyTableBody');
       if (!historyTableBody) return;
 
-      let candidateEmail = (candidateProfile && candidateProfile.email) || (authUser && authUser.email) || '';
-      if (!candidateEmail) {
-        try {
-          const st = JSON.parse(localStorage.getItem('zaveran_auth_user') || '{}');
-          candidateEmail = st.email || '';
-        } catch (e) {}
+      if (isHistoryInitialLoad) {
+        historyTableBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 px-6 text-center text-slate-400">
+              <div class="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span class="material-symbols-outlined text-base animate-spin text-slate-600">sync</span>
+                Syncing your interview history & evaluation reports...
+              </div>
+            </td>
+          </tr>
+        `;
       }
-      let scheduledDb = [];
+
+      let scheduledDb = scheduledInterviewsCache || [];
+      let fetchError = null;
 
       try {
-        let url = '/api/user/interviews';
-        if (candidateEmail) {
-          url += '?email=' + encodeURIComponent(candidateEmail.toLowerCase().trim());
-        }
-        const res = await fetch(url);
+        const res = await ZavranClient.apiFetch('/api/user/interviews', { method: 'GET' });
         if (res.ok) {
           const data = await res.json();
           if (data && data.success && Array.isArray(data.interviews)) {
             scheduledDb = data.interviews;
+            scheduledInterviewsCache = scheduledDb;
           }
+          hidePortalSyncBanner();
+        } else if (res.status === 401) {
+          // Session not established yet; wait for auth bootstrap
+          scheduledDb = scheduledInterviewsCache || [];
+        } else {
+          fetchError = `Server returned ${res.status}`;
         }
       } catch (e) {
+        fetchError = e.message || 'Network error while syncing interviews';
         console.warn('Backend interview fetch note:', e);
       }
 
-      // Merge with local storage cache with strict deduplication
-      try {
-        const localDb = JSON.parse(localStorage.getItem(getUserInterviewsKey())) || [];
-        const merged = [...scheduledDb];
-        localDb.forEach(item => {
-          const code = item.roomCode || item.id || item.room_code;
-          if (code && !merged.some(m => (m.roomCode === code || m.id === code || m.room_code === code))) {
-            merged.push(item);
-          }
-        });
-        scheduledDb = merged;
-        localStorage.setItem(getUserInterviewsKey(), JSON.stringify(scheduledDb));
-      } catch (e) {}
+      isHistoryInitialLoad = false;
+
+      if (fetchError && scheduledDb.length === 0) {
+        historyTableBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 px-6 text-center text-rose-700">
+              <div class="flex flex-col items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-3xl text-rose-400">cloud_off</span>
+                <p class="text-sm font-semibold">Could not load interview history (${escapeHtml(fetchError)})</p>
+                <button type="button" onclick="renderScheduledInterviewsInHistory()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold cursor-pointer hover:bg-slate-800">
+                  Retry Sync
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+        renderDashboardStats(scheduledDb);
+        return;
+      }
 
       // Strict deduplication by roomCode and id to prevent duplicate records
       const seenCodes = new Set();
@@ -2687,6 +3201,7 @@ Requirements:
         seenCodes.add(code);
         return true;
       });
+      scheduledInterviewsCache = scheduledDb;
 
       // Update both Dashboard Metrics & History Table
       renderDashboardStats(scheduledDb);
@@ -2707,23 +3222,36 @@ Requirements:
       }
 
       const scheduledRowsHtml = scheduledDb.map(booking => {
-        const s = (booking.status || 'scheduled').toLowerCase();
+        const s = getEffectiveInterviewStatus(booking, new Date());
         const isFinished = s === 'completed';
         const isInProgress = s === 'in_progress';
-        const isCancelled = s === 'cancelled' || s === 'unsuccessful';
+        const isIncomplete = s === 'incomplete';
+        const isCancelled = s === 'cancelled';
         const isScheduled = s === 'scheduled';
-        const readyToJoin = isMeetingReadyToJoin(booking, new Date());
+        const readyToJoin = isScheduled && isMeetingReadyToJoin(booking, new Date());
         const code = booking.roomCode || booking.id || booking.room_code || '';
         
+        const formatHistDate = (rawDate) => {
+          if (!rawDate) return 'Today';
+          const str = String(rawDate).trim();
+          const m = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (m) {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const mon = months[parseInt(m[2], 10) - 1];
+            if (mon) return `${parseInt(m[3], 10)} ${mon} ${m[1]}`;
+          }
+          return str;
+        };
+
         return `
-          <tr class="history-row hover:bg-slate-50 transition-colors ${isInProgress ? 'bg-blue-50/20' : ''}" data-status="${isFinished ? 'Completed' : (isInProgress ? 'In Progress' : (isCancelled ? 'Cancelled' : 'Scheduled'))}" data-text="${escapeHtml(booking.role || '')} ${escapeHtml(booking.interviewer || '')} ${escapeHtml(booking.company || booking.org || '')}">
-            <td class="py-3.5 px-6 font-sans text-slate-900 font-semibold">${escapeHtml(booking.date || 'Today')}</td>
+          <tr class="history-row hover:bg-slate-50 transition-colors ${isInProgress ? 'bg-blue-50/20' : ''}" data-status="${isFinished ? 'Completed' : (isInProgress ? 'In Progress' : (isIncomplete ? 'Incomplete' : (isCancelled ? 'Cancelled' : 'Scheduled')))}" data-text="${escapeHtml(booking.role || '')} ${escapeHtml(booking.interviewer || '')} ${escapeHtml(booking.company || booking.org || '')}">
+            <td class="py-3.5 px-6 font-sans text-slate-900 font-semibold">${escapeHtml(formatHistDate(booking.date || 'Today'))}</td>
             <td class="py-3.5 px-6">
               <span class="font-semibold text-slate-950 block">${escapeHtml(booking.role || 'Full Stack AI Engineer')}</span>
               <span class="text-[11px] text-slate-500">${escapeHtml(booking.company || booking.org || 'Zavran AI Partner')}</span>
             </td>
             <td class="py-3.5 px-6">
-              <span class="text-slate-800 font-medium block">${escapeHtml(booking.interviewer || booking.interviewer_name || 'Zaroon')} (AI Evaluator)</span>
+              <span class="text-slate-800 font-medium block">${escapeHtml(booking.interviewer || booking.interviewer_name || 'Zaroon')}</span>
               <span class="text-[11px] text-indigo-600 font-sans font-semibold">${escapeHtml(code)}</span>
             </td>
             <td class="py-3.5 px-6 font-sans text-slate-600">${escapeHtml((booking.time || booking.timeSlot || 'Upcoming').split('–')[0].trim())} (30m)</td>
@@ -2735,6 +3263,10 @@ Requirements:
               ` : isInProgress ? `
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-sans font-semibold bg-blue-50 text-blue-700 border border-blue-200 animate-pulse">
                   <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> In Progress
+                </span>
+              ` : isIncomplete ? `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-sans font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Incomplete
                 </span>
               ` : isCancelled ? `
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-sans font-medium bg-slate-100 text-slate-600 border border-slate-200">
@@ -2775,6 +3307,14 @@ Requirements:
                   <button class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer" onclick="deleteScheduledInterview('${code}')" title="Delete interview permanently">
                     <span class="material-symbols-outlined text-[16px] block">delete</span>
                   </button>
+                ` : isIncomplete ? `
+                  <button class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 font-semibold text-xs transition-colors cursor-pointer flex items-center gap-1" onclick="switchTab('schedule')" title="Time window expired — schedule a new session">
+                    <span class="material-symbols-outlined text-[14px]">event_repeat</span>
+                    Reschedule
+                  </button>
+                  <button class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer" onclick="deleteScheduledInterview('${code}')" title="Delete record permanently">
+                    <span class="material-symbols-outlined text-[16px] block">delete</span>
+                  </button>
                 ` : `
                   <span class="text-xs text-slate-400">Cancelled</span>
                   <button class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer" onclick="deleteScheduledInterview('${code}')" title="Delete record permanently">
@@ -2792,64 +3332,47 @@ Requirements:
 
     async function cancelScheduledInterview(roomCode) {
       if (confirm(`Are you sure you want to cancel interview room ${roomCode}?`)) {
-        const candidateEmail = (candidateProfile && candidateProfile.email) || (authUser && authUser.email) || '';
         try {
-          let cancelUrl = `/api/user/interviews/${roomCode}/cancel`;
-          if (candidateEmail) cancelUrl += '?email=' + encodeURIComponent(candidateEmail);
-          await fetch(cancelUrl, { method: 'POST' });
-        } catch (e) {}
-
-        try {
-          let scheduledDb = JSON.parse(localStorage.getItem(getUserInterviewsKey())) || [];
-          scheduledDb = scheduledDb.map(b => {
-            if (b.roomCode === roomCode || b.id === roomCode || b.room_code === roomCode) {
-              return { ...b, status: 'cancelled' };
-            }
-            return b;
-          });
-          localStorage.setItem(getUserInterviewsKey(), JSON.stringify(scheduledDb));
-        } catch (e) {}
-        await renderScheduledInterviewsInHistory();
+          const res = await ZavranClient.apiFetch(`/api/user/interviews/${encodeURIComponent(roomCode)}/cancel`, { method: 'POST' });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.detail || 'Cancel failed');
+          }
+          scheduledInterviewsCache = scheduledInterviewsCache.map(b =>
+            (b.roomCode === roomCode || b.id === roomCode || b.room_code === roomCode) ? { ...b, status: 'cancelled' } : b
+          );
+          await renderScheduledInterviewsInHistory();
+        } catch (e) {
+          showPortalSyncBanner(e.message || 'Failed to cancel interview', true, () => cancelScheduledInterview(roomCode));
+        }
       }
     }
 
     async function deleteScheduledInterview(roomCode) {
       if (!confirm(`Are you sure you want to permanently delete interview ${roomCode}?`)) return;
-      const candidateEmail = (candidateProfile && candidateProfile.email) || (authUser && authUser.email) || '';
       try {
-        let delUrl = `/api/user/interviews/${roomCode}`;
-        if (candidateEmail) delUrl += '?email=' + encodeURIComponent(candidateEmail);
-        await fetch(delUrl, { method: 'DELETE' });
-      } catch (e) {}
-
-      try {
-        let scheduledDb = JSON.parse(localStorage.getItem(getUserInterviewsKey())) || [];
-        scheduledDb = scheduledDb.filter(b => (b.roomCode !== roomCode && b.id !== roomCode && b.room_code !== roomCode));
-        localStorage.setItem(getUserInterviewsKey(), JSON.stringify(scheduledDb));
-      } catch (e) {}
-      await renderScheduledInterviewsInHistory();
+        const res = await ZavranClient.apiFetch(`/api/user/interviews/${encodeURIComponent(roomCode)}`, { method: 'DELETE' });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Delete failed');
+        }
+        scheduledInterviewsCache = scheduledInterviewsCache.filter(b => (b.roomCode !== roomCode && b.id !== roomCode && b.room_code !== roomCode));
+        await renderScheduledInterviewsInHistory();
+      } catch (e) {
+        showPortalSyncBanner(e.message || 'Failed to delete interview', true, () => deleteScheduledInterview(roomCode));
+      }
     }
 
     function isMeetingReadyToJoin(booking, now) {
-      if (!booking || !booking.date || !booking.time) return false;
-      const s = (booking.status || '').toLowerCase();
+      if (!booking) return false;
+      const s = getEffectiveInterviewStatus(booking, now);
       if (s === 'in_progress') return true;
-      if (s === 'completed' || s === 'cancelled' || s === 'unsuccessful') return false;
-      try {
-        const timePart = booking.time.split('–')[0].split('-')[0].trim();
-        let datePart = booking.date;
-        if (datePart && datePart.toLowerCase() === 'today') {
-          const d = new Date();
-          datePart = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-        }
-        const startDateTime = new Date(`${datePart} ${timePart}`);
-        if (!isNaN(startDateTime.getTime())) {
-          const diffMinutes = (startDateTime.getTime() - (now || new Date()).getTime()) / (1000 * 60);
-          // Standard schedule window: strictly within 5 minutes before start, or up to 60 minutes after
-          if (diffMinutes <= 5 && diffMinutes >= -60) return true;
-        }
-      } catch (e) {}
-      return false;
+      if (s === 'completed' || s === 'cancelled' || s === 'incomplete') return false;
+      const win = parseInterviewWindowMs(booking);
+      if (!win) return false;
+      const nowMs = (now || new Date()).getTime();
+      // Ready 5 minutes before start up until the session time limit (endMs)
+      return nowMs >= (win.startMs - 5 * 60 * 1000) && nowMs <= win.endMs;
     }
 
     let currentAlertMeeting = null;
@@ -2858,17 +3381,15 @@ Requirements:
       const modal = document.getElementById('meetingReadyAlertModal');
       if (!modal) return;
 
-      let scheduledDb = [];
-      try {
-        scheduledDb = JSON.parse(localStorage.getItem(getUserInterviewsKey())) || [];
-      } catch (e) {
+      const scheduledDb = Array.isArray(scheduledInterviewsCache) ? scheduledInterviewsCache : [];
+      if (scheduledDb.length === 0) {
         modal.classList.add('hidden');
         modal.classList.remove('flex');
         return;
       }
 
       const now = new Date();
-      const readyMeeting = scheduledDb.find(b => (b.status || '').toLowerCase() === 'scheduled' && isMeetingReadyToJoin(b, now));
+      const readyMeeting = scheduledDb.find(b => getEffectiveInterviewStatus(b, now) === 'scheduled' && isMeetingReadyToJoin(b, now));
 
       if (readyMeeting && readyMeeting.roomCode) {
         const dismissedKey = 'zaveran_alert_dismissed_' + readyMeeting.roomCode;
@@ -2882,15 +3403,33 @@ Requirements:
         const candidateName = (candidateProfile && candidateProfile.name) || (authUser && authUser.name) || 'Candidate';
         
         const greetingEl = document.getElementById('alertModalTitle') || document.getElementById('meetingAlertGreeting');
+        const companyEl = document.getElementById('alertModalCompany');
         const roleEl = document.getElementById('alertModalRole') || document.getElementById('meetingAlertRole');
         const interviewerEl = document.getElementById('alertModalInterviewer') || document.getElementById('meetingAlertInterviewer');
         const codeEl = document.getElementById('alertModalRoom') || document.getElementById('alertModalRoomCode') || document.getElementById('meetingAlertRoomCode');
         const joinBtn = document.getElementById('alertModalJoinBtn') || document.getElementById('meetingAlertJoinBtn');
+        const timerEl = document.getElementById('countdownTimer');
 
         if (greetingEl) greetingEl.innerText = `Dear ${candidateName}, your meeting room is ready!`;
-        if (roleEl) roleEl.innerText = `${readyMeeting.role || 'Full Stack AI Engineer'} (${readyMeeting.org || readyMeeting.company || 'Zavran AI Partner'})`;
-        if (interviewerEl) interviewerEl.innerText = `${readyMeeting.interviewer || readyMeeting.interviewer_name || 'Zaroon'} (AI Evaluator)`;
+        if (companyEl) companyEl.innerText = `${readyMeeting.org || readyMeeting.company || 'Zavran AI Partner'}`;
+        if (roleEl) roleEl.innerText = `${readyMeeting.role || 'Full Stack AI Engineer'}`;
+        if (interviewerEl) interviewerEl.innerText = `${readyMeeting.interviewer || readyMeeting.interviewer_name || 'Zaroon'}`;
         if (codeEl) codeEl.innerText = `${readyMeeting.roomCode}`;
+
+        if (timerEl) {
+          if (window._zavranReadyTimerInterval) clearInterval(window._zavranReadyTimerInterval);
+          const updateReadyTimer = () => {
+            let secs = 299;
+            if (readyMeeting.scheduled_epoch) {
+              secs = Math.max(0, Math.floor(Number(readyMeeting.scheduled_epoch) - (Date.now() / 1000)));
+            }
+            const mins = String(Math.floor(secs / 60)).padStart(2, '0');
+            const rem = String(secs % 60).padStart(2, '0');
+            timerEl.textContent = `${mins}:${rem}`;
+          };
+          updateReadyTimer();
+          window._zavranReadyTimerInterval = setInterval(updateReadyTimer, 1000);
+        }
 
         if (joinBtn) {
           joinBtn.onclick = () => {
@@ -2903,12 +3442,8 @@ Requirements:
         if (!sessionStorage.getItem(readyEmailedKey)) {
           sessionStorage.setItem(readyEmailedKey, 'true');
           const candEmail = (candidateProfile && candidateProfile.email) || (authUser && authUser.email) || '';
-          const token = getAuthToken();
-          const headers = { 'Content-Type': 'application/json' };
-          if (token) headers['Authorization'] = `Bearer ${token}`;
-          fetch(`/api/interview/${readyMeeting.roomCode}/ready-email`, {
+          ZavranClient.apiFetch(`/api/interview/${readyMeeting.roomCode}/ready-email`, {
             method: 'POST',
-            headers: headers,
             body: JSON.stringify({
               company: readyMeeting.org || readyMeeting.company,
               role: readyMeeting.role,
@@ -3036,41 +3571,65 @@ Requirements:
       });
     }
 
-    function openReviewModal(role, date, score, roomCode) {
+    async function openReviewModal(role, date, score, roomCode) {
       document.getElementById('modalRoleTitle').innerText = role || 'Technical Assessment';
       document.getElementById('modalMeta').innerText = `Interviewed with Zaroon AI • Completed ${date || 'Recent'}`;
-      document.getElementById('modalScore').innerText = score || 'Evaluated';
+      document.getElementById('modalScore').innerText = score || 'Loading...';
       if (document.getElementById('modalCode')) {
         document.getElementById('modalCode').innerText = roomCode ? `#${roomCode}` : '#ZV-EVAL';
       }
-
-      // Check if full dynamic report is stored in localStorage or cache
-      let reportData = null;
-      if (roomCode) {
-        try {
-          reportData = JSON.parse(localStorage.getItem('zaveran_report_' + encodeURIComponent(roomCode)));
-        } catch (e) {}
-      }
-
-      if (reportData) {
-        if (reportData.overall_score !== undefined && document.getElementById('modalScore')) {
-          document.getElementById('modalScore').innerText = `${reportData.overall_score}%`;
-        }
-        if (reportData.status && document.getElementById('modalScoreStatus')) {
-          document.getElementById('modalScoreStatus').innerText = reportData.status;
-        }
-        if (reportData.summary && document.getElementById('modalFeedbackText')) {
-          document.getElementById('modalFeedbackText').innerText = reportData.summary;
-        }
-        if (reportData.depth_analysis?.overall_depth_level && document.getElementById('modalTechnicalScore')) {
-          const depthPct = Math.min(98, 70 + reportData.depth_analysis.overall_depth_level * 6);
-          document.getElementById('modalTechnicalScore').innerText = `${depthPct}%`;
-        }
+      if (document.getElementById('modalFeedbackText')) {
+        document.getElementById('modalFeedbackText').innerText = 'Loading detailed evaluation report from server...';
       }
 
       const modal = document.getElementById('reviewModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+
+      if (!roomCode) return;
+
+      try {
+        const res = await ZavranClient.apiFetch(`/api/interview/${encodeURIComponent(roomCode)}/report`, { method: 'GET' });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          if (document.getElementById('modalFeedbackText')) {
+            document.getElementById('modalFeedbackText').innerText = err.detail || 'Unable to load evaluation report.';
+          }
+          return;
+        }
+        const payload = await res.json();
+        const reportData = payload && payload.report;
+
+        if (payload && payload.status === 'evaluating') {
+          if (document.getElementById('modalScoreStatus')) {
+            document.getElementById('modalScoreStatus').innerText = payload.report_status || 'PROCESSING';
+          }
+          if (document.getElementById('modalFeedbackText')) {
+            document.getElementById('modalFeedbackText').innerText = payload.stage_label || 'Evaluation is processing.';
+          }
+          return;
+        }
+
+        if (reportData) {
+          if (reportData.overall_score !== undefined && document.getElementById('modalScore')) {
+            document.getElementById('modalScore').innerText = `${reportData.overall_score}%`;
+          }
+          if (reportData.status && document.getElementById('modalScoreStatus')) {
+            document.getElementById('modalScoreStatus').innerText = reportData.status;
+          }
+          if (reportData.summary && document.getElementById('modalFeedbackText')) {
+            document.getElementById('modalFeedbackText').innerText = reportData.summary;
+          }
+          if (reportData.depth_analysis?.overall_depth_level && document.getElementById('modalTechnicalScore')) {
+            const depthPct = Math.min(98, 70 + reportData.depth_analysis.overall_depth_level * 6);
+            document.getElementById('modalTechnicalScore').innerText = `${depthPct}%`;
+          }
+        }
+      } catch (e) {
+        if (document.getElementById('modalFeedbackText')) {
+          document.getElementById('modalFeedbackText').innerText = 'Network error loading report. Please try again.';
+        }
+      }
     }
 
     function closeReviewModal() {
@@ -3094,7 +3653,7 @@ Requirements:
       }
     }
 
-    function saveProfileModal() {
+    async function saveProfileModal() {
       const newName = document.getElementById('inputEditName').value.trim();
       const newHeadline = document.getElementById('inputEditHeadline').value.trim();
       const newLocation = document.getElementById('inputEditLocation').value.trim();
@@ -3105,63 +3664,38 @@ Requirements:
       if (newLocation) candidateProfile.location = newLocation;
       if (newEmail) candidateProfile.email = newEmail;
 
-      // Sync to auth user session
-      const authUserUpdated = {
-        name: candidateProfile.name,
-        email: candidateProfile.email
-      };
-      localStorage.setItem('zaveran_auth_user', JSON.stringify(authUserUpdated));
-
-      // Sync into user registry without duplicate entries
-      let usersDb = JSON.parse(localStorage.getItem('zaveran_users')) || [];
-      let found = usersDb.find(u => u.email && u.email.toLowerCase() === (candidateProfile.email || "").toLowerCase());
-      if (found) {
-        found.name = candidateProfile.name;
-        found.lastActive = new Date().toISOString();
-      } else if (candidateProfile.email) {
-        usersDb.push({
-          name: candidateProfile.name,
-          email: candidateProfile.email,
-          createdAt: new Date().toISOString()
-        });
+      if (authUser) {
+        authUser.name = candidateProfile.name || authUser.name;
+        authUser.email = candidateProfile.email || authUser.email;
+        ZavranClient.setSessionState(authUser, null);
       }
-      localStorage.setItem('zaveran_users', JSON.stringify(usersDb));
 
-      saveDossierToStorage();
+      await saveDossierToStorage();
       renderCandidateHeader();
       toggleEditProfileModal();
     }
 
     async function exportHistoryCsv() {
-      const token = getAuthToken();
-      if (token) {
-        try {
-          const res = await fetch('/api/user/export-csv', {
-            headers: { 'Authorization': `Bearer ${token}` }
-          });
-          if (res.ok) {
-            const blob = await res.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = url;
-            a.download = `zavran_interview_history_${Date.now()}.csv`;
-            document.body.appendChild(a);
-            a.click();
-            window.URL.revokeObjectURL(url);
-            a.remove();
-            return;
-          }
-        } catch (e) {
-          console.warn('Backend export failed, falling back to client CSV generation:', e);
+      try {
+        const res = await ZavranClient.apiFetch('/api/user/export-csv', { method: 'GET' });
+        if (res.ok) {
+          const blob = await res.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.style.display = 'none';
+          a.href = url;
+          a.download = `zavran_interview_history_${Date.now()}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          window.URL.revokeObjectURL(url);
+          a.remove();
+          return;
         }
+      } catch (e) {
+        console.warn('Backend export failed, falling back to active session cache:', e);
       }
 
-      // Fallback client-side CSV generation strictly from user's isolated data
-      let scheduledDb = [];
-      try {
-        scheduledDb = JSON.parse(localStorage.getItem(userInterviewsKey)) || [];
-      } catch (e) {}
+      const scheduledDb = Array.isArray(scheduledInterviewsCache) ? scheduledInterviewsCache : [];
 
       let csvContent = "Interview ID,Role,Company / Organization,Interviewer,Scheduled Date,Scheduled Time,Status,Score / Accuracy,Recommendation\n";
       scheduledDb.forEach(it => {
@@ -3208,36 +3742,26 @@ Requirements:
       reader.readAsDataURL(file);
     }
 
-    let candidateDossier = [];
-    try {
-      candidateDossier = JSON.parse(localStorage.getItem(getUserDossierKey())) || [];
-    } catch(e) {
-      candidateDossier = [];
-    }
-
-    function saveDossierToStorage() {
+    async function saveDossierToStorage() {
       try {
-        const token = getAuthToken();
-        const activeProfKey = getUserProfileKey();
-        const activeDosKey = getUserDossierKey();
-
-        localStorage.setItem(activeProfKey, JSON.stringify(candidateProfile));
-        localStorage.setItem(activeDosKey, JSON.stringify(candidateDossier));
-
-        if (token) {
-          fetch('/api/user/profile', {
+        const [profRes, dosRes] = await Promise.all([
+          ZavranClient.apiFetch('/api/user/profile', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
             body: JSON.stringify(candidateProfile)
-          }).catch(() => {});
-
-          fetch('/api/user/dossier', {
+          }),
+          ZavranClient.apiFetch('/api/user/dossier', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-            body: JSON.stringify(candidateDossier)
-          }).catch(() => {});
+            body: JSON.stringify(candidateDossier || [])
+          })
+        ]);
+        if (!profRes.ok || !dosRes.ok) {
+          throw new Error('Failed to persist profile changes to database');
         }
-      } catch(e) {}
+        hidePortalSyncBanner();
+      } catch(e) {
+        console.warn('Profile/dossier save error:', e);
+        showPortalSyncBanner('Could not save profile changes to server.', true, () => saveDossierToStorage());
+      }
     }
 
     function getInitials(name) {
@@ -3321,23 +3845,48 @@ Requirements:
         }
       }
 
+      const githubLink = document.getElementById('profileGithubLink');
+      if (githubLink) {
+        const gh = candidateProfile && candidateProfile.github ? String(candidateProfile.github).trim() : '';
+        if (gh) {
+          githubLink.href = /^https?:\/\//i.test(gh) ? gh : 'https://' + gh;
+          githubLink.classList.remove('hidden');
+        } else {
+          githubLink.classList.add('hidden');
+        }
+      }
+
+      const linkedinLink = document.getElementById('profileLinkedinLink');
+      if (linkedinLink) {
+        const li = candidateProfile && candidateProfile.linkedin ? String(candidateProfile.linkedin).trim() : '';
+        if (li) {
+          linkedinLink.href = /^https?:\/\//i.test(li) ? li : 'https://' + li;
+          linkedinLink.classList.remove('hidden');
+        } else {
+          linkedinLink.classList.add('hidden');
+        }
+      }
+
       // 3. Avatars (Initials vs Uploaded Image / Google Avatar)
       renderAvatarElements('profileAvatarInitials', 'profileAvatarImg', initials);
       renderAvatarElements('sidebarAvatarInitials', 'sidebarAvatarImg', initials);
       renderAvatarElements('headerAvatarInitials', 'headerAvatarImg', initials);
 
       // 4. Header & Sidebar Text
+      const hasResume = Boolean(candidateProfile && candidateProfile.isUploaded && Array.isArray(candidateDossier) && candidateDossier.length > 0);
+      const resumeRole = (hasResume && role && !/\.(pdf|docx?|txt)$/i.test(role)) ? role : '';
+
       const headerName = document.getElementById('headerCandidateName');
       if (headerName) headerName.innerText = name;
 
       const headerRole = document.getElementById('headerCandidateRole');
-      if (headerRole) headerRole.innerText = role;
+      if (headerRole) headerRole.innerText = resumeRole;
 
       const sidebarName = document.getElementById('sidebarCandidateName');
       if (sidebarName) sidebarName.innerText = name;
 
       const sidebarRole = document.getElementById('sidebarCandidateRole');
-      if (sidebarRole) sidebarRole.innerText = role || 'Active Session';
+      if (sidebarRole) sidebarRole.innerText = resumeRole;
 
       // 5. Dropdown Menu Headers
       const dropSideName = document.getElementById('dropdownSidebarUserName');
@@ -3352,15 +3901,18 @@ Requirements:
 
       // 6. Active Resume Banner
       const activeResumeBanner = document.getElementById('activeResumeBanner');
+      const noResumeUploadBox = document.getElementById('noResumeUploadBox');
       const currentResumeName = document.getElementById('currentResumeName');
       const currentResumeMeta = document.getElementById('currentResumeMeta');
 
       if (candidateProfile.isUploaded && candidateDossier.length > 0) {
         if (activeResumeBanner) activeResumeBanner.classList.remove('hidden');
+        if (noResumeUploadBox) noResumeUploadBox.classList.add('hidden');
         if (currentResumeName) currentResumeName.innerText = candidateProfile.resumeFileName || 'Resume Document';
-        if (currentResumeMeta) currentResumeMeta.innerText = candidateProfile.resumeMeta || 'Parsed document';
+        if (currentResumeMeta) currentResumeMeta.innerText = candidateProfile.resumeMeta || 'Uploaded';
       } else {
         if (activeResumeBanner) activeResumeBanner.classList.add('hidden');
+        if (noResumeUploadBox) noResumeUploadBox.classList.remove('hidden');
       }
 
       const schemaTag = document.getElementById('schemaTypeTag');
@@ -3372,7 +3924,15 @@ Requirements:
     function renderAvatarElements(initialsId, imgId, initials) {
       const initialsEl = document.getElementById(initialsId);
       const imgEl = document.getElementById(imgId);
-      const avatarSrc = (candidateProfile && candidateProfile.avatarUrl) || (authUser && authUser.avatarUrl) || '';
+      let avatarSrc = (candidateProfile && candidateProfile.avatarUrl) || (authUser && authUser.avatarUrl) || '';
+
+      if (avatarSrc && !avatarSrc.startsWith('data:')) {
+        avatarSrc = avatarSrc
+          .replace(/=s\d+(-c)?$/i, '=s1024-c')
+          .replace(/([?&])sz=\d+/i, '$1sz=1024')
+          .replace(/([?&])width=\d+/i, '$1width=1024')
+          .replace(/([?&])height=\d+/i, '$1height=1024');
+      }
 
       if (avatarSrc) {
         if (imgEl) {
@@ -3424,29 +3984,7 @@ Requirements:
 
       if (!candidateDossier || candidateDossier.length === 0) {
         if (navContainer) navContainer.classList.add('hidden');
-        container.innerHTML = `
-          <div class="p-10 sm:p-12 text-center border-2 border-dashed border-slate-300 hover:border-slate-400 rounded-3xl bg-slate-50/70 hover:bg-slate-50 transition-all space-y-4 cursor-pointer" onclick="document.getElementById('realResumeInput').click()">
-            <div class="w-16 h-16 rounded-2xl bg-slate-900 text-white shadow-md flex items-center justify-center mx-auto transition-transform hover:scale-105">
-              <span class="material-symbols-outlined text-3xl">cloud_upload</span>
-            </div>
-            <div class="space-y-1">
-              <h4 class="font-headline font-bold text-slate-950 text-lg sm:text-xl">Drop Your Resume Here or Browse</h4>
-              <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
-                Upload your resume in <strong>PDF, DOCX, or TXT</strong> format. The engine will extract each company and project into its own structured card.
-              </p>
-            </div>
-            <div class="pt-2 flex items-center justify-center gap-3">
-              <button class="px-5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-semibold text-xs inline-flex items-center gap-2 shadow-sm transition-all cursor-pointer" onclick="document.getElementById('realResumeInput').click(); event.stopPropagation();">
-                <span class="material-symbols-outlined text-base">upload_file</span>
-                Select Resume File
-              </button>
-              <button class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold text-xs inline-flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer" onclick="openAddSectionModal(); event.stopPropagation();">
-                <span class="material-symbols-outlined text-base">add</span>
-                Add Section Manually
-              </button>
-            </div>
-          </div>
-        `;
+        container.innerHTML = '';
         renderCandidateHeader();
         return;
       }
@@ -3613,8 +4151,22 @@ Requirements:
         `;
       }
 
-      const contentText = sec.content || '';
-      const rawBullets = contentText.split(/\s*•\s*|\s*\n\s*[-*•]\s*/).filter(b => b.trim().length > 0);
+      let contentText = sec.content || '';
+      const cleanSectionLines = (arr) => {
+        const cleaned = arr
+          .map(s => s.replace(/^:\s*/, '').trim())
+          .filter(s => s.length > 0 && !/^(?:https?:\/\/|mailto:|tel:)\S+$/i.test(s));
+        const merged = [];
+        for (const item of cleaned) {
+          if (merged.length > 0 && !/[.!?]$/.test(merged[merged.length - 1]) && !/^(?:•|-|\*)/.test(item) && merged[merged.length - 1].length < 180) {
+            merged[merged.length - 1] = merged[merged.length - 1] + ' ' + item;
+          } else {
+            merged.push(item);
+          }
+        }
+        return merged;
+      };
+      const rawBullets = cleanSectionLines(contentText.split(/\s*•\s*|\s*\n\s*[-*•]\s*/));
       
       if (rawBullets.length > 1) {
         return `
@@ -3638,7 +4190,7 @@ Requirements:
         `;
       }
 
-      const lines = contentText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+      const lines = cleanSectionLines(contentText.split(/\r?\n/));
       if (lines.length > 1) {
         return `
           <div class="space-y-2.5">
@@ -3652,7 +4204,8 @@ Requirements:
         `;
       }
 
-      return `<p class="leading-relaxed font-normal text-slate-700 text-xs sm:text-sm">${highlightMetrics(escapeHtml(contentText))}</p>`;
+      const singleLine = lines[0] || contentText.replace(/^:\s*/, '').trim();
+      return `<p class="leading-relaxed font-normal text-slate-700 text-xs sm:text-sm">${highlightMetrics(escapeHtml(singleLine))}</p>`;
     }
 
     function highlightMetrics(text) {
@@ -3708,13 +4261,18 @@ Requirements:
 
         candidateProfile.isUploaded = true;
         candidateProfile.resumeFileName = file.name;
-        candidateProfile.resumeMeta = `${(file.size / 1024).toFixed(1)} KB • Uploaded ${new Date().toLocaleDateString()}`;
+        const nowD = new Date();
+        const monNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const formattedUploadDate = `${monNames[nowD.getMonth()]} ${nowD.getDate()}, ${nowD.getFullYear()}`;
+        candidateProfile.resumeMeta = `${(file.size / 1024).toFixed(1)} KB • Uploaded ${formattedUploadDate}`;
         
         if (parsedDossier.profile.name) candidateProfile.name = parsedDossier.profile.name;
         if (parsedDossier.profile.email) candidateProfile.email = parsedDossier.profile.email;
         if (parsedDossier.profile.phone) candidateProfile.phone = parsedDossier.profile.phone;
         if (parsedDossier.profile.location) candidateProfile.location = parsedDossier.profile.location;
         if (parsedDossier.profile.role) candidateProfile.role = parsedDossier.profile.role;
+        candidateProfile.github = parsedDossier.profile.github || '';
+        candidateProfile.linkedin = parsedDossier.profile.linkedin || '';
 
         candidateDossier = parsedDossier.sections;
         saveDossierToStorage();
@@ -3762,6 +4320,18 @@ Requirements:
         }
 
         fullText += pageLines.join('\n') + '\n\n';
+        try {
+          const annots = await page.getAnnotations();
+          const linkUrls = annots.map(a => a && a.url).filter(Boolean);
+          if (linkUrls.length > 0) {
+            if (!parsePdfFile._collectedLinks) parsePdfFile._collectedLinks = [];
+            parsePdfFile._collectedLinks.push(...linkUrls);
+          }
+        } catch (e) {}
+      }
+      if (parsePdfFile._collectedLinks && parsePdfFile._collectedLinks.length > 0) {
+        fullText += '\n__PDF_LINKS__\n' + Array.from(new Set(parsePdfFile._collectedLinks)).join('\n') + '\n';
+        parsePdfFile._collectedLinks = [];
       }
       return fullText;
     }
@@ -3776,6 +4346,16 @@ Requirements:
       // 2. Phone
       const phoneMatch = rawText.match(/(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\b\d{10}\b/);
       if (phoneMatch) extractedProfile.phone = phoneMatch[0];
+
+      // 2b. GitHub & LinkedIn URLs
+      const ghMatch = rawText.match(/(?:https?:\/\/)?(?:www\.)?github\.com\/[a-zA-Z0-9._-]+/i);
+      if (ghMatch) extractedProfile.github = /^https?:\/\//i.test(ghMatch[0]) ? ghMatch[0] : 'https://' + ghMatch[0];
+
+      const liMatch = rawText.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/(?:in|pub|profile)\/[a-zA-Z0-9._%-]+/i);
+      if (liMatch) extractedProfile.linkedin = /^https?:\/\//i.test(liMatch[0]) ? liMatch[0] : 'https://' + liMatch[0];
+
+      // Strip hidden PDF annotation links block before parsing visible resume sections
+      rawText = rawText.replace(/\n*__PDF_LINKS__[\s\S]*$/m, '').trim();
 
       // 3. Define section patterns
       const sectionPatterns = [
@@ -4285,61 +4865,21 @@ Requirements:
       if (!name) name = 'Candidate';
 
       const avatarUrl = u.imageUrl || u.profileImageUrl || '';
+      const jwt = await ZavranClient.getAuthToken(true);
 
-      // Update in-memory authUser and persist
       authUser = {
         name: name,
         email: email,
         avatarUrl: avatarUrl,
         id: u.id,
-        token: u.id,
+        token: jwt || u.id,
         authProvider: 'clerk'
       };
-      localStorage.setItem('zaveran_auth_user', JSON.stringify(authUser));
+      ZavranClient.setSessionState(authUser, jwt);
 
-      // Ensure candidate is recorded in zaveran_users database
       try {
-        let usersDb = JSON.parse(localStorage.getItem('zaveran_users') || '[]');
-        let userIdx = usersDb.findIndex(item => item.email && item.email.toLowerCase() === email.toLowerCase());
-        if (userIdx === -1) {
-          usersDb.push({
-            id: u.id,
-            name: name,
-            email: email,
-            avatarUrl: avatarUrl,
-            authProvider: 'clerk',
-            createdAt: new Date().toISOString(),
-            lastLogin: new Date().toISOString()
-          });
-        } else {
-          usersDb[userIdx].id = u.id;
-          usersDb[userIdx].name = name;
-          usersDb[userIdx].lastLogin = new Date().toISOString();
-          if (avatarUrl) usersDb[userIdx].avatarUrl = avatarUrl;
-        }
-        localStorage.setItem('zaveran_users', JSON.stringify(usersDb));
-      } catch (e) {}
-
-      // Update candidateProfile in memory and storage
-      const userProfKey = getUserProfileKey();
-      let isolatedProf = {};
-      try {
-        isolatedProf = JSON.parse(localStorage.getItem(userProfKey)) || {};
-      } catch(e) {}
-
-      candidateProfile = {
-        ...isolatedProf,
-        name: name,
-        email: email,
-        avatarUrl: avatarUrl || (isolatedProf && isolatedProf.avatarUrl) || ''
-      };
-      localStorage.setItem(userProfKey, JSON.stringify(candidateProfile));
-
-      // Attempt remote SQLite sync in background
-      try {
-        fetch('/api/auth/sync', {
+        const syncRes = await ZavranClient.apiFetch('/api/auth/sync', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             email: email,
             name: name,
@@ -4347,33 +4887,108 @@ Requirements:
             auth_provider: 'clerk',
             clerk_user_id: u.id
           })
-        }).then(r => r.json()).then(sData => {
-          if (sData && sData.success && sData.user) {
-            candidateProfile.role = candidateProfile.role || sData.user.role || 'AI Engineer';
-            candidateProfile.location = candidateProfile.location || sData.user.location || '';
-            candidateProfile.phone = candidateProfile.phone || sData.user.phone || '';
-            localStorage.setItem(userProfKey, JSON.stringify(candidateProfile));
-            renderCandidateHeader();
+        });
+        if (syncRes.ok) {
+          const sData = await syncRes.json();
+          if (sData && sData.user) {
+            authUser = {
+              id: sData.user.clerk_user_id || sData.user.id || u.id,
+              name: sData.user.name || name,
+              email: sData.user.email || email,
+              avatarUrl: sData.user.avatar_url || avatarUrl,
+              authProvider: 'clerk'
+            };
+            ZavranClient.setSessionState(authUser, jwt || sData.token);
           }
-        }).catch(() => {});
-      } catch (e) {}
+        }
+      } catch (e) {
+        console.warn('Clerk backend sync notice:', e);
+      }
 
-      // Update DOM immediately
+      await ZavranClient.migrateLegacyBrowserStorage(u.id, email);
+      await hydratePortalFromServer();
+      return true;
+    }
+
+    async function hydratePortalFromServer() {
+      try {
+        const [profRes, dosRes] = await Promise.all([
+          ZavranClient.apiFetch('/api/user/profile', { method: 'GET' }),
+          ZavranClient.apiFetch('/api/user/dossier', { method: 'GET' })
+        ]);
+
+        if (profRes.ok) {
+          const pJson = await profRes.json();
+          if (pJson && pJson.success && pJson.profile) {
+            const p = pJson.profile;
+            const rawResumeText = p.resume_text || '';
+            let gh = p.github || '';
+            let li = p.linkedin || '';
+            if (rawResumeText) {
+              if (!gh) {
+                const ghMatch = rawResumeText.match(/(?:https?:\/\/)?(?:www\.)?github\.com\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?/i);
+                if (ghMatch) gh = /^https?:\/\//i.test(ghMatch[0]) ? ghMatch[0] : 'https://' + ghMatch[0];
+              }
+              if (!li) {
+                const liMatch = rawResumeText.match(/(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/(?:in|pub|profile)\/[A-Za-z0-9_.-]+/i);
+                if (liMatch) li = /^https?:\/\//i.test(liMatch[0]) ? liMatch[0] : 'https://' + liMatch[0];
+              }
+            }
+            candidateProfile = {
+              name: p.name || (authUser && authUser.name) || 'Candidate',
+              role: cleanRoleTitle(p.role || p.target_role || ''),
+              email: p.email || (authUser && authUser.email) || '',
+              location: p.location || '',
+              phone: p.phone || '',
+              github: gh,
+              linkedin: li,
+              avatarUrl: p.avatarUrl || p.avatar_url || (authUser && authUser.avatarUrl) || '',
+              resumeFileName: p.resumeFileName || '',
+              resumeMeta: p.resumeMeta || '',
+              resume_text: rawResumeText,
+              isUploaded: Boolean(p.isUploaded),
+              skills: Array.isArray(p.skills) ? p.skills : []
+            };
+          }
+        }
+
+        if (dosRes.ok) {
+          const dJson = await dosRes.json();
+          if (dJson && dJson.success && Array.isArray(dJson.dossier)) {
+            candidateDossier = dJson.dossier;
+          }
+        }
+
+        if (candidateProfile && Array.isArray(candidateDossier) && candidateDossier.length > 0 && (!candidateProfile.github || !candidateProfile.linkedin)) {
+          const dossierBlob = JSON.stringify(candidateDossier);
+          if (!candidateProfile.github) {
+            const ghMatch = dossierBlob.match(/(?:https?:\/\/)?(?:www\.)?github\.com\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?/i);
+            if (ghMatch) candidateProfile.github = /^https?:\/\//i.test(ghMatch[0]) ? ghMatch[0] : 'https://' + ghMatch[0];
+          }
+          if (!candidateProfile.linkedin) {
+            const liMatch = dossierBlob.match(/(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/(?:in|pub|profile)\/[A-Za-z0-9_.-]+/i);
+            if (liMatch) candidateProfile.linkedin = /^https?:\/\//i.test(liMatch[0]) ? liMatch[0] : 'https://' + liMatch[0];
+          }
+        }
+      } catch (e) {
+        console.warn('Hydrate profile/dossier notice:', e);
+        showPortalSyncBanner('Syncing profile from server failed. Check your connection.', true, () => hydratePortalFromServer());
+      }
+
       const pName = document.getElementById('profileNameDisplay');
-      if (pName) pName.innerText = name;
+      if (pName && candidateProfile) pName.innerText = candidateProfile.name || 'Candidate';
       const pEmail = document.getElementById('profileEmailDisplay');
-      if (pEmail) pEmail.innerText = email || '';
+      if (pEmail && candidateProfile) pEmail.innerText = candidateProfile.email || '';
       const sName = document.getElementById('sidebarCandidateName');
-      if (sName) sName.innerText = name;
+      if (sName && candidateProfile) sName.innerText = candidateProfile.name || 'Candidate';
       const hName = document.getElementById('headerCandidateName');
-      if (hName) hName.innerText = name;
+      if (hName && candidateProfile) hName.innerText = candidateProfile.name || 'Candidate';
 
       renderCandidateHeader();
       renderDynamicSections();
       if (typeof renderScheduledInterviewsInHistory === 'function') {
-        renderScheduledInterviewsInHistory();
+        await renderScheduledInterviewsInHistory();
       }
-      return true;
     }
 
     async function logoutCandidate() {
@@ -4385,16 +5000,16 @@ Requirements:
       } catch (err) {
         console.warn("Clerk sign-out:", err);
       }
-      
-      // Complete client-side active session cleansing
-      localStorage.removeItem('zaveran_auth_user');
-      localStorage.removeItem('zaveran_active_tab');
-      localStorage.removeItem('clerk_token');
-      sessionStorage.clear();
-      
+
+      try {
+        await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+      } catch (e) {}
+
+      ZavranClient.clearSessionState();
       authUser = null;
       candidateProfile = null;
       candidateDossier = [];
+      scheduledInterviewsCache = [];
 
       window.location.replace('candidate-login.html');
     }
@@ -4407,45 +5022,48 @@ Requirements:
       if (portalInitialized) return;
       portalInitialized = true;
 
-      // 1. Recover active auth user from localStorage
-      let storedAuth = null;
+      const isClerkAuthReturn = window.location.search.includes('__clerk') ||
+                                window.location.hash.includes('__clerk');
+
+      // 1. Check active Clerk session first (works across browsers & devices)
+      let authenticated = false;
       try {
-        storedAuth = JSON.parse(localStorage.getItem('zaveran_auth_user')) || null;
-      } catch(e) {}
-
-      if (storedAuth && storedAuth.id) {
-        authUser = storedAuth;
-        renderCandidateHeader();
-        renderDynamicSections();
-        if (typeof renderScheduledInterviewsInHistory === 'function') {
-          renderScheduledInterviewsInHistory();
-        }
-      }
-
-      // If returning from Google OAuth / Clerk redirect or missing auth
-      const isClerkAuthReturn = window.location.search.includes('__clerk') || 
-                                window.location.hash.includes('__clerk') || 
-                                !storedAuth || !storedAuth.id;
-
-      try {
-        const clerkUser = await waitForClerkUser(isClerkAuthReturn ? 5000 : 1500);
+        const clerkUser = await waitForClerkUser(isClerkAuthReturn ? 5000 : 2500);
         if (clerkUser) {
           await syncUserFromClerk(clerkUser);
-          storedAuth = JSON.parse(localStorage.getItem('zaveran_auth_user') || 'null');
+          authenticated = true;
         }
       } catch (e) {
         console.warn("Clerk initial OAuth check:", e);
       }
 
-      if (storedAuth && storedAuth.id) {
-        authUser = storedAuth;
-        renderCandidateHeader();
-        renderDynamicSections();
-        if (typeof renderScheduledInterviewsInHistory === 'function') {
-          await renderScheduledInterviewsInHistory();
+      // 2. Fallback to backend HttpOnly session cookie / signed token (`/api/auth/me`)
+      if (!authenticated) {
+        try {
+          const meRes = await ZavranClient.apiFetch('/api/auth/me', { method: 'GET' }, { retries: 1 });
+          if (meRes.ok) {
+            const meData = await meRes.json();
+            if (meData && meData.success && meData.user) {
+              const u = meData.user;
+              authUser = {
+                id: u.clerk_user_id || u.id,
+                name: u.name || 'Candidate',
+                email: u.email || '',
+                avatarUrl: u.avatar_url || '',
+                authProvider: u.auth_provider || 'local'
+              };
+              ZavranClient.setSessionState(authUser, null);
+              await ZavranClient.migrateLegacyBrowserStorage(authUser.id, authUser.email);
+              await hydratePortalFromServer();
+              authenticated = true;
+            }
+          }
+        } catch (e) {
+          console.warn("Backend session recovery notice:", e);
         }
-      } else {
-        // If not logged in, redirect to login
+      }
+
+      if (!authenticated) {
         window.location.replace('candidate-login.html');
         return;
       }
@@ -4459,26 +5077,23 @@ Requirements:
         setInterval(checkScheduledMeetingsAlert, 5000);
       }
 
-      // 2. Initialize Clerk SDK in background and synchronize live user credentials
+      // 3. Attach background Clerk listener for cross-tab/session updates
       try {
         const clerk = await getClerkInstance(3000);
-        if (clerk) {
-          if (typeof clerk.addListener === 'function') {
-            clerk.addListener(({ user }) => {
-              if (user) {
-                syncUserFromClerk(user);
-              }
-            });
-          }
-          if (clerk.user) {
-            await syncUserFromClerk(clerk.user);
-          }
+        if (clerk && typeof clerk.addListener === 'function') {
+          let lastSyncedClerkId = authUser && authUser.id;
+          clerk.addListener(({ user }) => {
+            if (user && user.id !== lastSyncedClerkId) {
+              lastSyncedClerkId = user.id;
+              syncUserFromClerk(user);
+            }
+          });
         }
       } catch (err) {
         console.warn("Clerk background listener notice:", err);
       }
 
-      // 3. Automatic Real-Time Synchronization for Completed Interviews & Reports
+      // 4. Automatic Real-Time Synchronization for Completed Interviews & Reports
       window.addEventListener('focus', () => {
         if (typeof renderScheduledInterviewsInHistory === 'function') {
           renderScheduledInterviewsInHistory();
@@ -4488,14 +5103,6 @@ Requirements:
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden && typeof renderScheduledInterviewsInHistory === 'function') {
           renderScheduledInterviewsInHistory();
-        }
-      });
-
-      window.addEventListener('storage', (e) => {
-        if (e.key && (e.key.startsWith('zaveran_interviews') || e.key.startsWith('zaveran_report') || e.key === 'zaveran_last_completed_interview')) {
-          if (typeof renderScheduledInterviewsInHistory === 'function') {
-            renderScheduledInterviewsInHistory();
-          }
         }
       });
 

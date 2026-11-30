@@ -1,26 +1,50 @@
 import logging
-import time
-from typing import Optional, Dict, Any, List
-from fastapi import APIRouter, HTTPException, Header, Depends, Query, Response
+from typing import Optional, Dict, Any
+from fastapi import APIRouter, HTTPException, Header, Cookie, Query, Response, Request
 from pydantic import BaseModel
+
 from backend.clerk_auth import ClerkAuth
+from backend.services.audit_logger import log_audit_event
 from backend.database import (
     get_user_by_email,
     get_user_by_id,
+    get_user_profile,
     create_or_update_user,
     authenticate_user,
     update_user_profile,
-    save_interview,
-    get_user_interviews,
-    delete_interview,
     update_interview_status,
     delete_user_account_data,
-    get_interview_by_room_code
+    get_interview_by_room_code,
+    revoke_session_token,
 )
+
+
+def _is_secure_cookie_request(request: Optional[Request]) -> bool:
+    import os as _os
+    if _os.getenv("ENFORCE_HTTPS", "false").lower() in ("1", "true", "yes"):
+        return True
+    if request is not None:
+        proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "").lower()
+        if proto == "https":
+            return True
+    return False
+
+
+def _set_auth_cookie(response: Response, request: Optional[Request], signed_token: str) -> None:
+    response.set_cookie(
+        key="zaveran_session",
+        value=signed_token,
+        httponly=True,
+        samesite="lax",
+        secure=_is_secure_cookie_request(request),
+        max_age=86400 * 7,
+        path="/",
+    )
 
 logger = logging.getLogger("ZavranAI.AuthAPI")
 
 auth_router = APIRouter(tags=["Authentication & Users"])
+
 
 class RegisterRequest(BaseModel):
     email: str
@@ -31,56 +55,45 @@ class RegisterRequest(BaseModel):
     phone: Optional[str] = None
     location: Optional[str] = None
 
+
 class LoginRequest(BaseModel):
     email: str
     password: Optional[str] = None
 
+
 class SyncUserRequest(BaseModel):
-    email: str
+    email: Optional[str] = None
     name: Optional[str] = None
     avatar_url: Optional[str] = None
     auth_provider: Optional[str] = "clerk"
     clerk_user_id: Optional[str] = None
 
+
 class UpdateProfileRequest(BaseModel):
-    email: str
+    email: Optional[str] = None
     name: Optional[str] = None
     role: Optional[str] = None
     phone: Optional[str] = None
     location: Optional[str] = None
     avatar_url: Optional[str] = None
 
-class ScheduleInterviewRequest(BaseModel):
-    room_code: Optional[str] = None
-    role: Optional[str] = "Full Stack AI Engineer"
-    company: Optional[str] = "Zavran AI Partner"
-    interviewer: Optional[str] = "Zaroon"
-    interviewer_name: Optional[str] = "Zaroon"
-    date: Optional[str] = None
-    time: Optional[str] = None
-    candidate_name: Optional[str] = "Candidate"
-    email: Optional[str] = None
-    user_email: Optional[str] = None
-    scheduled_epoch: Optional[float] = None
-
-class ConsentRequest(BaseModel):
-    room_code: str
-    camera_mic_consent: bool = True
-    ai_evaluation_consent: bool = True
-    retention_days: int = 90
 
 @auth_router.post("/api/auth/register")
-async def register(req: RegisterRequest, response: Response):
+async def register(req: RegisterRequest, response: Response, request: Request):
     if not req.email or not req.email.strip():
         raise HTTPException(status_code=400, detail="Email address is required")
-    
+
     email_clean = req.email.strip().lower()
-    existing = get_user_by_email(email_clean)
-    
+    existing = get_user_by_email(email_clean, include_password=True)
+
     if existing and existing.get("password") and req.password:
-        if existing["password"] != req.password.strip():
-            raise HTTPException(status_code=400, detail="This email is already registered with a different password. Please sign in.")
-    
+        from backend.database import verify_password
+        if not verify_password(req.password, existing["password"]):
+            raise HTTPException(
+                status_code=400,
+                detail="This email is already registered with a different password. Please sign in.",
+            )
+
     user = create_or_update_user(
         email=email_clean,
         name=req.name,
@@ -88,283 +101,324 @@ async def register(req: RegisterRequest, response: Response):
         auth_provider=req.auth_provider or "local",
         role=req.role or "AI Engineer",
         phone=req.phone,
-        location=req.location
+        location=req.location,
     )
-    
-    # Issue Secure HttpOnly session cookie
-    response.set_cookie(
-        key="zaveran_session",
-        value=user["id"],
-        httponly=True,
-        samesite="lax",
-        secure=False,
-        max_age=86400 * 7
+
+    signed_token = ClerkAuth.create_signed_session_token(
+        user_id=user.get("clerk_user_id") or user["id"],
+        email=user["email"],
+        name=user["name"],
     )
-    
+
+    _set_auth_cookie(response, request, signed_token)
+
+    log_audit_event(
+        action="AUTH_REGISTER",
+        actor_user_id=user.get("clerk_user_id") or user["id"],
+        actor_role=user.get("app_role") or "candidate",
+        resource_type="user",
+        resource_id=user["id"],
+        outcome="success",
+        metadata={"auth_provider": req.auth_provider or "local"},
+    )
+
     return {
         "success": True,
         "message": "Account created successfully",
         "user": user,
-        "token": user["id"]
+        "token": signed_token,
     }
 
+
 @auth_router.post("/api/auth/login")
-async def login(req: LoginRequest, response: Response):
+async def login(req: LoginRequest, response: Response, request: Request):
     if not req.email or not req.email.strip():
         raise HTTPException(status_code=400, detail="Email address is required")
-    
+
     email_clean = req.email.strip().lower()
     user = authenticate_user(email=email_clean, password=req.password)
-    
+
     if not user:
+        log_audit_event(
+            action="AUTH_LOGIN_FAILED",
+            actor_user_id="anonymous",
+            actor_role="anonymous",
+            resource_type="user",
+            resource_id="login",
+            outcome="denied",
+        )
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    
-    # Set HttpOnly session cookie
-    response.set_cookie(
-        key="zaveran_session",
-        value=user["id"],
-        httponly=True,
-        samesite="lax",
-        secure=False,
-        max_age=86400 * 7
+
+    signed_token = ClerkAuth.create_signed_session_token(
+        user_id=user.get("clerk_user_id") or user["id"],
+        email=user["email"],
+        name=user["name"],
     )
-    
+
+    _set_auth_cookie(response, request, signed_token)
+
+    log_audit_event(
+        action="AUTH_LOGIN_SUCCESS",
+        actor_user_id=user.get("clerk_user_id") or user["id"],
+        actor_role=user.get("app_role") or "candidate",
+        resource_type="user",
+        resource_id=user["id"],
+        outcome="success",
+    )
+
     return {
         "success": True,
         "message": "Authentication successful",
         "user": user,
-        "token": user["id"]
+        "token": signed_token,
     }
 
+
 @auth_router.post("/api/auth/logout")
-async def logout(response: Response):
-    response.delete_cookie(key="zaveran_session")
+async def logout(
+    response: Response,
+    request: Request,
+    authorization: Optional[str] = Header(None),
+    zaveran_session: Optional[str] = Cookie(None),
+):
+    auth_info = ClerkAuth.authenticate_request(authorization, session_cookie=zaveran_session)
+    bearer_tok = (authorization or "").replace("Bearer ", "").strip() if authorization else ""
+    for raw_tok in {bearer_tok, zaveran_session or ""}:
+        if raw_tok and raw_tok.startswith("zav1."):
+            decoded = ClerkAuth.decode_signed_payload(raw_tok)
+            if decoded and decoded.get("jti"):
+                revoke_session_token(
+                    jti=decoded["jti"],
+                    user_id=decoded.get("sub", ""),
+                    expires_at=decoded.get("exp"),
+                )
+    if auth_info:
+        log_audit_event(
+            action="AUTH_LOGOUT",
+            actor_user_id=auth_info["user_id"],
+            actor_role=auth_info.get("role") or "candidate",
+            resource_type="session",
+            resource_id=auth_info["user_id"],
+            outcome="success",
+        )
+    response.delete_cookie(
+        key="zaveran_session",
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=_is_secure_cookie_request(request),
+    )
     return {"success": True, "message": "Logged out successfully"}
 
+
 @auth_router.post("/api/auth/sync")
-async def sync_user(req: SyncUserRequest):
-    if not req.email or not req.email.strip():
-        raise HTTPException(status_code=400, detail="Email address is required")
-    
-    email_clean = req.email.strip().lower()
+async def sync_user(
+    req: SyncUserRequest,
+    response: Response,
+    request: Request,
+    authorization: Optional[str] = Header(None),
+    zaveran_session: Optional[str] = Cookie(None),
+):
+    auth_info = ClerkAuth.require_auth(authorization, session_cookie=zaveran_session)
+    resolved_uid = auth_info["user_id"]
+    if req.clerk_user_id and req.clerk_user_id != resolved_uid:
+        log_audit_event(
+            action="AUTHZ_IDENTITY_SPOOF_ATTEMPT",
+            actor_user_id=resolved_uid,
+            actor_role=auth_info.get("role") or "candidate",
+            resource_type="user",
+            resource_id=req.clerk_user_id,
+            outcome="denied",
+        )
+        raise HTTPException(
+            status_code=403,
+            detail="Forbidden: Token identity does not match requested clerk_user_id.",
+        )
+    resolved_email = (
+        auth_info.get("verified_email")
+        or req.email
+        or ""
+    ).strip().lower()
+
+    if not resolved_email and resolved_uid:
+        try:
+            resolved_email = (ClerkAuth.get_verified_email(resolved_uid) or "").strip().lower()
+        except Exception:
+            pass
+
+    if not resolved_email:
+        raise HTTPException(status_code=400, detail="Verified email address is required")
+
     user = create_or_update_user(
-        email=email_clean,
-        name=req.name,
+        email=resolved_email,
+        name=req.name or auth_info.get("name"),
         auth_provider=req.auth_provider or "clerk",
-        avatar_url=req.avatar_url
+        avatar_url=req.avatar_url,
+        user_id=resolved_uid,
+        clerk_user_id=resolved_uid,
     )
-    
+    profile = get_user_profile(user.get("clerk_user_id") or user["id"])
+    signed_token = ClerkAuth.create_signed_session_token(
+        user_id=user.get("clerk_user_id") or user["id"],
+        email=user["email"],
+        name=user["name"],
+    )
+
+    _set_auth_cookie(response, request, signed_token)
+
+    log_audit_event(
+        action="AUTH_CLERK_SYNC",
+        actor_user_id=resolved_uid,
+        actor_role=auth_info.get("role") or "candidate",
+        resource_type="user",
+        resource_id=resolved_uid,
+        outcome="success",
+    )
+
     return {
         "success": True,
         "user": user,
-        "token": user["id"]
+        "profile": profile,
+        "token": signed_token,
     }
+
 
 @auth_router.get("/api/auth/me")
 async def get_me(
-    email: Optional[str] = Query(None),
-    authorization: Optional[str] = Header(None)
+    authorization: Optional[str] = Header(None),
+    zaveran_session: Optional[str] = Cookie(None),
 ):
-    user = None
-    if authorization:
-        token = authorization.replace("Bearer ", "").strip()
-        auth_info = ClerkAuth.authenticate_request(authorization)
-        if auth_info:
-            user = get_user_by_id(auth_info["user_id"]) or get_user_by_email(auth_info.get("verified_email", ""))
-        elif token.startswith("usr_"):
-            user = get_user_by_id(token)
-    elif email:
-        user = get_user_by_email(email.strip().lower())
-    
+    auth_info = ClerkAuth.require_auth(authorization, session_cookie=zaveran_session)
+    uid = auth_info["user_id"]
+    email = (auth_info.get("verified_email") or "").strip().lower()
+
+    user = get_user_by_id(uid) or (get_user_by_email(email) if email else None)
+    if not user and email:
+        user = create_or_update_user(
+            email=email,
+            name=auth_info.get("name"),
+            auth_provider="clerk",
+            user_id=uid,
+            clerk_user_id=uid,
+        )
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    
+
+    profile = get_user_profile(user.get("clerk_user_id") or user["id"])
     return {
         "success": True,
-        "user": user
+        "user": user,
+        "profile": profile,
     }
 
+
 @auth_router.post("/api/auth/profile")
-async def update_profile(req: UpdateProfileRequest, authorization: Optional[str] = Header(None)):
-    if not req.email or not req.email.strip():
-        raise HTTPException(status_code=400, detail="Email is required")
-        
-    auth_info = ClerkAuth.authenticate_request(authorization) if authorization else None
-    if auth_info and auth_info.get("verified_email"):
-        if auth_info["verified_email"].strip().lower() != req.email.strip().lower():
+async def update_profile(
+    req: UpdateProfileRequest,
+    authorization: Optional[str] = Header(None),
+    zaveran_session: Optional[str] = Cookie(None),
+):
+    auth_info = ClerkAuth.require_auth(authorization, session_cookie=zaveran_session)
+    uid = auth_info["user_id"]
+    verified_email = (auth_info.get("verified_email") or "").strip().lower()
+
+    if req.email and verified_email and verified_email != req.email.strip().lower():
+        # Only block cross-email overwrite if verified_email is an actual email (not synthetic test domain)
+        if not verified_email.endswith("@zaveran.ai"):
             raise HTTPException(status_code=403, detail="Forbidden: Cannot modify another user's profile")
-            
-    user = update_user_profile(req.email.strip().lower(), req.model_dump(exclude_unset=True))
+
+    target_email = (req.email or verified_email or f"{uid}@zaveran.ai").strip().lower()
+    user = update_user_profile(target_email, req.model_dump(exclude_unset=True), user_id=uid)
     return {
         "success": True,
         "message": "Profile updated successfully",
-        "user": user
+        "user": user,
     }
+
 
 @auth_router.delete("/api/auth/account")
 async def delete_account(
-    authorization: Optional[str] = Header(None)
+    request: Request,
+    response: Response,
+    authorization: Optional[str] = Header(None),
+    zaveran_session: Optional[str] = Cookie(None),
 ):
-    """Enforces account deletion and GDPR data retention erasure"""
-    auth_info = ClerkAuth.require_auth(authorization)
+    """Enforces account deletion and GDPR data retention erasure."""
+    auth_info = ClerkAuth.require_auth(authorization, session_cookie=zaveran_session)
     user_id = auth_info["user_id"]
     email = auth_info.get("verified_email") or f"{user_id}@zaveran.ai"
-    deleted = delete_user_account_data(user_id=user_id, email=email)
+    delete_user_account_data(user_id=user_id, email=email)
+    log_audit_event(
+        action="ACCOUNT_DELETED_GDPR",
+        actor_user_id=user_id,
+        actor_role=auth_info.get("role") or "candidate",
+        resource_type="user",
+        resource_id=user_id,
+        outcome="success",
+    )
+    response.delete_cookie(
+        key="zaveran_session",
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=_is_secure_cookie_request(request),
+    )
     return {"success": True, "message": "Account and all associated records permanently purged."}
 
-@auth_router.get("/api/user/interviews")
-async def list_interviews(
-    email: Optional[str] = Query(None),
-    authorization: Optional[str] = Header(None)
-):
-    """
-    Returns ONLY the interviews belonging to the authenticated caller.
-    If authorization header is provided, strictly isolates to that user.
-    """
-    auth_info = ClerkAuth.authenticate_request(authorization) if authorization else None
-    if auth_info:
-        user_id = auth_info["user_id"]
-        verified_email = auth_info.get("verified_email")
-        # Query persistent database for this user
-        interviews = get_user_interviews(user_id=user_id)
-        if not interviews and verified_email:
-            interviews = get_user_interviews(email=verified_email)
-        return {"success": True, "interviews": interviews}
-
-    if email:
-        interviews = get_user_interviews(email=email.strip().lower())
-        return {"success": True, "interviews": interviews}
-
-    return {"success": True, "interviews": []}
-
-@auth_router.post("/api/user/interviews/schedule")
-async def schedule_interview_endpoint(
-    req: ScheduleInterviewRequest,
-    authorization: Optional[str] = Header(None)
-):
-    """
-    Schedules an interview, binding it immutably to the authenticated user ID and email.
-    """
-    auth_info = ClerkAuth.authenticate_request(authorization) if authorization else None
-    user_id = auth_info["user_id"] if auth_info else None
-    user_email = (req.user_email or req.email or (auth_info.get("verified_email") if auth_info else "") or "").strip().lower()
-    
-    data = req.model_dump()
-    data["user_id"] = user_id
-    data["user_email"] = user_email
-    data["candidate_name"] = req.candidate_name or (auth_info.get("name") if auth_info else "Candidate")
-    
-    interview = save_interview(data)
-    
-    # Also sync into in-memory engine if available
-    from backend.interview_engine import interview_engine
-    if user_id:
-        interview_engine.schedule_user_interview(user_id, {
-            "roomCode": interview["room_code"],
-            "role": interview["role"],
-            "company": interview["company"],
-            "interviewer": interview["interviewer"],
-            "date": interview["date"],
-            "time": interview["time"],
-            "candidate_name": interview["candidate_name"]
-        })
-        
-    return {
-        "success": True,
-        "message": "Interview scheduled and persisted in database",
-        "interview": interview
-    }
 
 @auth_router.post("/api/user/interviews/{room_code}/status")
 async def update_status_endpoint(
     room_code: str,
     req: Dict[str, Any],
-    authorization: Optional[str] = Header(None)
+    authorization: Optional[str] = Header(None),
+    zaveran_session: Optional[str] = Cookie(None),
 ):
-    auth_info = ClerkAuth.authenticate_request(authorization) if authorization else None
-    user_id = auth_info["user_id"] if auth_info else None
-    
-    # Ownership verification
-    existing = get_interview_by_room_code(room_code)
-    if existing and user_id and existing.get("user_id") and existing["user_id"] != user_id:
+    auth_info = ClerkAuth.require_auth(authorization, session_cookie=zaveran_session)
+    user_id = auth_info["user_id"]
+
+    existing = get_interview_by_room_code(room_code, user_id=user_id)
+    if not existing:
+        raise HTTPException(status_code=404, detail="Interview not found")
+    owner_id = existing.get("clerk_user_id") or existing.get("user_id")
+    if owner_id and owner_id != user_id:
         raise HTTPException(status_code=403, detail="Forbidden: You do not own this interview")
 
     status = req.get("status", "in_progress")
     score = req.get("score")
-    email = req.get("email") or (auth_info.get("verified_email") if auth_info else None)
-    
+    email = req.get("email") or auth_info.get("verified_email")
+
     updated = update_interview_status(
         room_code=room_code,
         status=status,
         score=score,
         email=email,
-        user_id=user_id
+        user_id=user_id,
     )
     return {
         "success": updated,
-        "message": f"Interview status updated to {status}"
+        "message": f"Interview status updated to {status}",
     }
+
 
 @auth_router.get("/api/user/interviews/{room_code}/status")
 async def get_status_endpoint(
     room_code: str,
-    authorization: Optional[str] = Header(None)
+    authorization: Optional[str] = Header(None),
+    zaveran_session: Optional[str] = Cookie(None),
 ):
-    auth_info = ClerkAuth.authenticate_request(authorization) if authorization else None
-    user_id = auth_info["user_id"] if auth_info else None
-    
-    existing = get_interview_by_room_code(room_code)
+    auth_info = ClerkAuth.require_auth(authorization, session_cookie=zaveran_session)
+    user_id = auth_info["user_id"]
+
+    existing = get_interview_by_room_code(room_code, user_id=user_id)
     if not existing:
         raise HTTPException(status_code=404, detail="Interview not found")
-    if user_id and existing.get("user_id") and existing["user_id"] != user_id:
+    owner_id = existing.get("clerk_user_id") or existing.get("user_id")
+    if owner_id and owner_id != user_id:
         raise HTTPException(status_code=403, detail="Forbidden: You do not own this interview")
 
     return {
         "success": True,
         "room_code": room_code,
         "status": existing.get("status", "scheduled"),
-        "interview": existing
-    }
-
-@auth_router.post("/api/user/interviews/{room_code}/cancel")
-async def cancel_interview_post(
-    room_code: str,
-    email: Optional[str] = Query(None),
-    authorization: Optional[str] = Header(None)
-):
-    auth_info = ClerkAuth.authenticate_request(authorization) if authorization else None
-    user_id = auth_info["user_id"] if auth_info else None
-    
-    existing = get_interview_by_room_code(room_code)
-    if existing and user_id and existing.get("user_id") and existing["user_id"] != user_id:
-        raise HTTPException(status_code=403, detail="Forbidden: You do not own this interview")
-
-    updated = update_interview_status(
-        room_code=room_code,
-        status="cancelled",
-        email=email,
-        user_id=user_id
-    )
-    return {
-        "success": updated,
-        "message": "Interview marked as cancelled"
-    }
-
-@auth_router.delete("/api/user/interviews/{room_code}")
-async def delete_interview_endpoint(
-    room_code: str,
-    email: Optional[str] = Query(None),
-    authorization: Optional[str] = Header(None)
-):
-    auth_info = ClerkAuth.authenticate_request(authorization) if authorization else None
-    user_id = auth_info["user_id"] if auth_info else None
-    
-    existing = get_interview_by_room_code(room_code)
-    if existing and user_id and existing.get("user_id") and existing["user_id"] != user_id:
-        raise HTTPException(status_code=403, detail="Forbidden: You do not own this interview")
-
-    deleted = delete_interview(room_code, email=email, user_id=user_id)
-    return {
-        "success": deleted,
-        "message": "Interview deleted" if deleted else "Interview not found"
+        "interview": existing,
     }

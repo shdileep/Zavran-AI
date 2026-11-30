@@ -262,53 +262,47 @@
         return;
       }
 
-      let companiesDb = JSON.parse(localStorage.getItem('zaveran_companies')) || [];
-      let existingComp = companiesDb.find(c => c.email && c.email.toLowerCase() === email.toLowerCase());
+      try {
+        localStorage.removeItem('zaveran_companies');
+        localStorage.removeItem('zaveran_company_auth');
+      } catch (e) {}
 
-      if (existingComp) {
-        statusMsg.className = 'p-3 rounded-xl text-xs font-semibold text-center bg-rose-50 text-rose-800 border border-rose-200 block';
-        statusMsg.innerHTML = '<div class="flex items-center justify-center gap-1.5"><span class="material-symbols-outlined text-base text-rose-600">error</span><span>This company email is already registered. Please <a href="company-login.html" class="underline font-bold text-slate-900 ml-1">Sign in</a>.</span></div>';
-        return;
-      }
-
-      const domain = email.includes('@') ? email.split('@')[1] : 'acme.com';
-      const companyName = document.getElementById('company-name')?.value.trim() || 'Acme Tech';
       const userName = document.getElementById('user-name')?.value.trim() || 'Admin';
-
-      companiesDb.push({
-        email: email,
-        domain: domain,
-        companyName: companyName,
-        userName: userName,
-        password: pwd,
-        role: 'Enterprise Administrator',
-        createdAt: new Date().toISOString()
+      fetch('/api/auth/register', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          password: pwd,
+          name: userName,
+          role: 'Enterprise Administrator',
+          auth_provider: 'enterprise'
+        })
+      }).then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          statusMsg.className = 'p-3 rounded-xl text-xs font-semibold text-center bg-rose-50 text-rose-800 border border-rose-200 block';
+          statusMsg.innerText = data.detail || 'Could not create enterprise account.';
+          return;
+        }
+        try {
+          sessionStorage.setItem('zavran_active_user', JSON.stringify({
+            id: data.user?.clerk_user_id || data.user?.id,
+            email: data.user?.email || email,
+            name: data.user?.name || userName,
+            authProvider: 'enterprise',
+          }));
+        } catch (e) {}
+        statusMsg.className = 'p-2.5 rounded-xl text-xs font-medium text-center bg-emerald-50 text-emerald-900 border border-emerald-200 block';
+        statusMsg.innerHTML = '<span class="inline-flex items-center gap-2"><span class="material-symbols-outlined text-sm text-emerald-600">check_circle</span> Workspace Provisioned! Entering Enterprise Workspace...</span>';
+        setTimeout(() => {
+          window.location.href = 'enterprise-workspace.html';
+        }, 500);
+      }).catch(() => {
+        statusMsg.className = 'p-3 rounded-xl text-xs font-semibold text-center bg-rose-50 text-rose-800 border border-rose-200 block';
+        statusMsg.innerText = 'Unable to contact authentication server. Please retry.';
       });
-
-      // Deduplicate
-      const seen = new Set();
-      companiesDb = companiesDb.filter(c => {
-        const em = (c.email || '').toLowerCase().trim();
-        if (!em || seen.has(em)) return false;
-        seen.add(em);
-        return true;
-      });
-      localStorage.setItem('zaveran_companies', JSON.stringify(companiesDb));
-
-      localStorage.setItem('zaveran_company_auth', JSON.stringify({
-        email: email,
-        domain: domain,
-        companyName: companyName,
-        userName: userName,
-        role: 'Enterprise Administrator'
-      }));
-
-      statusMsg.className = 'p-2 rounded-xl text-xs font-medium text-center bg-emerald-50 text-emerald-900 border border-emerald-200 block';
-      statusMsg.innerHTML = '<span class="inline-flex items-center gap-2"><span class="material-symbols-outlined text-sm text-emerald-600">check_circle</span> Workspace Provisioned! Entering Enterprise Workspace...</span>';
-
-      setTimeout(() => {
-        window.location.href = 'enterprise-workspace.html';
-      }, 700);
     }
 
 

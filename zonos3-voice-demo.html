@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZONOS3-Mini · Voice Demo Card</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080a0f;
+      --card: #10141f;
+      --elev: #171c2b;
+      --elev-2: #1e2538;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f5fa;
+      --muted: #8f98ad;
+      --accent: #6d7cff;
+      --accent-2: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background:
+        radial-gradient(680px circle at 18% 12%, rgba(109, 124, 255, 0.14), transparent 60%),
+        radial-gradient(560px circle at 85% 88%, rgba(56, 189, 248, 0.10), transparent 60%),
+        var(--bg);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.028), rgba(255,255,255,0.008)), var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.58);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .title-group p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--elev);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-2);
+    }
+
+    .status-pill.online .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .status-pill.offline .dot { background: var(--accent-2); }
+
+    .player-bar {
+      background: #0b0f17;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .selected-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .selected-title {
+      font-size: 14px;
+      font-weight: 650;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .selected-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--elev);
+      color: var(--muted);
+    }
+
+    canvas {
+      width: 100%;
+      height: 54px;
+      display: block;
+    }
+
+    .lang-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab {
+      border: 1px solid var(--border);
+      background: var(--elev);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 550;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 140ms ease;
+    }
+
+    .tab:hover { color: var(--text); border-color: rgba(109, 124, 255, 0.45); }
+    .tab.active {
+      background: rgba(109, 124, 255, 0.2);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .voices-scroll {
+      max-height: 230px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 4px;
+    }
+
+    .voices-scroll::-webkit-scrollbar { width: 6px; }
+    .voices-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 999px; }
+
+    .group-label {
+      font-size: 11px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .voice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+    }
+
+    .voice-item {
+      border: 1px solid var(--border);
+      background: var(--elev);
+      border-radius: 12px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: 140ms ease;
+      text-align: left;
+      color: var(--text);
+    }
+
+    .voice-item:hover {
+      border-color: rgba(109, 124, 255, 0.5);
+      background: var(--elev-2);
+    }
+
+    .voice-item.active {
+      border-color: var(--accent);
+      background: rgba(109, 124, 255, 0.16);
+      box-shadow: inset 0 0 0 1px rgba(109, 124, 255, 0.25);
+    }
+
+    .voice-name {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .voice-tags {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .mini-play {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .split-sections {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .split-sections { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      border: 1px solid var(--border);
+      background: #0c1018;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .panel h2 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .panel p {
+      margin: 0;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .dropzone {
+      border: 1px dashed rgba(255,255,255,0.2);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      transition: 140ms ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent-2);
+      background: rgba(56, 189, 248, 0.08);
+      color: var(--text);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--elev);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover { background: var(--elev-2); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.recording { border-color: var(--danger); color: var(--danger); }
+
+    .btn-primary {
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #5262f5);
+      color: #fff;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 11px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .cast-list, .custom-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+
+    .mini-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--elev);
+      border: 1px solid var(--border);
+      font-size: 11px;
+    }
+
+    .mini-row span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .synth-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 62px;
+      resize: vertical;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b0f17;
+      color: var(--text);
+      padding: 9px 11px;
+      font: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .endpoint-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .endpoint-row input {
+      flex: 1;
+      min-width: 180px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0b0f17;
+      color: var(--text);
+      padding: 7px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="card" aria-label="ZONOS3-Mini All Voices Demo Card">
+    <div class="header">
+      <div class="title-group">
+        <h1>ZONOS3-Mini · Voice Demo</h1>
+        <p>All 27 ZONOS3-Mini voices + Other presets, Your Voices (clone) &amp; Your Cast</p>
+      </div>
+      <div id="statusPill" class="status-pill offline">
+        <span class="dot"></span>
+        <span id="statusText">Local ZONOS3 Voices Ready</span>
+      </div>
+    </div>
+
+    <div class="player-bar">
+      <div class="player-top">
+        <div class="selected-meta">
+          <div class="selected-title">
+            <span id="selectedName">Cillian</span>
+            <span id="selectedTags" class="badge">en · Irish · M · 1</span>
+          </div>
+          <div id="selectedId" class="selected-sub">default_2c5123a959875341</div>
+        </div>
+        <div class="btn-row">
+          <button id="playBtn" class="btn-primary" type="button">▶ Play Voice</button>
+          <button id="stopBtn" class="btn" type="button" disabled>Stop</button>
+          <button id="saveCastBtn" class="btn" type="button">Save to cast</button>
+        </div>
+      </div>
+      <canvas id="waveCanvas" width="620" height="54"></canvas>
+      <audio id="nativeAudio" controls style="width:100%;height:34px;"></audio>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);">
+        <span id="playMode">Click any voice to audition its real ZONOS3-Mini clip</span>
+        <span id="audioMeta">44.1 kHz</span>
+      </div>
+    </div>
+
+    <div id="langTabs" class="lang-tabs"></div>
+
+    <div id="voicesScroll" class="voices-scroll"></div>
+
+    <div class="split-sections">
+      <section class="panel">
+        <h2>Your voices</h2>
+        <p>Upload, drop or record a clip to clone a voice. Designed voices you save appear here too.</p>
+        <div id="dropzone" class="dropzone">Drop audio clip here (.wav, .mp3, .ogg, .webm)</div>
+        <div class="btn-row">
+          <button id="uploadBtn" class="btn" type="button">Upload</button>
+          <button id="recordBtn" class="btn" type="button">Record</button>
+          <input id="fileInput" type="file" accept="audio/*" hidden />
+        </div>
+        <div id="customList" class="custom-list"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Your cast</h2>
+        <p>Design a voice, then “Save to cast” to keep it for Direct (each line can use its own voice).</p>
+        <div id="castList" class="cast-list"></div>
+      </section>
+    </div>
+
+    <div class="synth-box">
+      <textarea id="promptInput" placeholder="Custom line to synthesize when a local ZONOS3 server is running on port 1919...">Hello! This is a voice demo of ZONOS3-Mini speaking in my selected character voice.</textarea>
+      <div class="endpoint-row">
+        <input id="endpointInput" type="text" value="http://127.0.0.1:1919" aria-label="Local ZONOS3 Server URL" />
+        <button id="connectBtn" class="btn" type="button">Check Server</button>
+        <button id="synthBtn" class="btn-primary" type="button">Synthesize Custom Line</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const LOCAL_VOICES = "./zonos3_voices";
+
+    const VOICES = [
+      // English
+      { group: "English", name: "Cillian", lang: "en", style: "Irish", gender: "M", num: "1", id: "default_2c5123a959875341", file: `${LOCAL_VOICES}/Cillian_en-Irish_M_1.wav` },
+      { group: "English", name: "Imogen", lang: "en", style: "British", gender: "F", num: "1", id: "default_b78b28baf5c31a1d", file: `${LOCAL_VOICES}/Imogen_en-British_F_1.wav` },
+      { group: "English", name: "Jett", lang: "en", style: "energetic", gender: "M", num: "1", id: "default_c95cf57259ed7313", file: `${LOCAL_VOICES}/Jett_en-energetic_M_1.wav` },
+      { group: "English", name: "Morgana", lang: "en", style: "witch", gender: "F", num: "1", id: "default_40a3ba1017bfb68a", file: `${LOCAL_VOICES}/Morgana_en-witch_F_1.mp3` },
+      { group: "English", name: "Rupert", lang: "en", style: "British", gender: "M", num: "1", id: "default_3765f0d1140c05c0", file: `${LOCAL_VOICES}/Rupert_en-British_M_1.wav` },
+      { group: "English", name: "Sakura", lang: "en", style: "anime", gender: "F", num: "1", id: "default_c5e098c322aae901", file: `${LOCAL_VOICES}/Sakura_en-anime_F_1.wav` },
+      { group: "English", name: "Savannah", lang: "en", style: "American", gender: "F", num: "1", id: "default_de4d191ca7574982", file: `${LOCAL_VOICES}/Savannah_en-American_F_1.mp3` },
+      { group: "English", name: "Thaddeus", lang: "en", style: "announcervoice", gender: "M", num: "1", id: "default_3c00e421e684f949", file: `${LOCAL_VOICES}/Thaddeus_en-announcervoice_M_1.mp3` },
+      { group: "English", name: "Willow", lang: "en", style: "asrm", gender: "F", num: "1", id: "default_940eaff39a929da0", file: `${LOCAL_VOICES}/Willow_en-asrm_F_1.wav` },
+      { group: "English", name: "Wyatt", lang: "en", style: "American", gender: "M", num: "1", id: "default_34370fd91e3484ef", file: `${LOCAL_VOICES}/Wyatt_en-American_M_1.ogg` },
+      // Chinese
+      { group: "Chinese", name: "Haoran", lang: "zh", style: "energetic", gender: "M", num: "1", id: "default_d8a9b688b64e638d", file: `${LOCAL_VOICES}/Haoran_zh-energetic_M_1.mp3` },
+      { group: "Chinese", name: "Meilin", lang: "zh", style: "energetic", gender: "F", num: "1", id: "default_eaee7325255d4783", file: `${LOCAL_VOICES}/Meilin_zh-energetic_F_1.wav` },
+      // French
+      { group: "French", name: "Gaspard", lang: "fr", style: "", gender: "M", num: "1", id: "default_517319c805b927e9", file: `${LOCAL_VOICES}/Gaspard_fr_M_1.mp3` },
+      // German
+      { group: "German", name: "Liesel", lang: "de", style: "", gender: "F", num: "1", id: "default_09d206a5b067ae71", file: `${LOCAL_VOICES}/Liesel_de_F_1.mp3` },
+      { group: "German", name: "Wolfgang", lang: "de", style: "", gender: "M", num: "1", id: "default_ec650ef042ed1f14", file: `${LOCAL_VOICES}/Wolfgang_de_M_1.mp3` },
+      // Hindi
+      { group: "Hindi", name: "Ananya", lang: "hi", style: "", gender: "F", num: "1", id: "default_f76cf78a50cf8496", file: `${LOCAL_VOICES}/Ananya_hi_F_1.wav` },
+      { group: "Hindi", name: "Arjun", lang: "hi", style: "", gender: "M", num: "1", id: "default_849a62ace1f85759", file: `${LOCAL_VOICES}/Arjun_hi_M_1.wav` },
+      // Italian
+      { group: "Italian", name: "Ginevra", lang: "it", style: "", gender: "F", num: "1", id: "default_792987ff6236e50d", file: `${LOCAL_VOICES}/Ginevra_it_F_1.mp3` },
+      { group: "Italian", name: "Lorenzo", lang: "it", style: "", gender: "M", num: "1", id: "default_ccb71e6596453e72", file: `${LOCAL_VOICES}/Lorenzo_it_M_1.mp3` },
+      // Korean
+      { group: "Korean", name: "Minjun", lang: "ko", style: "", gender: "M", num: "1", id: "default_aa6e36b246dc01f9", file: `${LOCAL_VOICES}/Minjun_ko_M_1.wav` },
+      { group: "Korean", name: "Seoyeon", lang: "ko", style: "", gender: "F", num: "1", id: "default_b7a257a5b1478493", file: `${LOCAL_VOICES}/Seoyeon_ko_F_1.wav` },
+      // Portuguese
+      { group: "Portuguese", name: "Leonor", lang: "pt", style: "", gender: "F", num: "1", id: "default_e11f53895cad62fa", file: `${LOCAL_VOICES}/Leonor_pt_F_1.wav` },
+      { group: "Portuguese", name: "Thiago", lang: "pt", style: "", gender: "M", num: "1", id: "default_4562e98e005b69cc", file: `${LOCAL_VOICES}/Thiago_pt_M_1.wav` },
+      // Spanish
+      { group: "Spanish", name: "Rodrigo", lang: "es", style: "", gender: "M", num: "1", id: "default_87250baa043e5bba", file: `${LOCAL_VOICES}/Rodrigo_es_M_1.wav` },
+      { group: "Spanish", name: "Ximena", lang: "es", style: "", gender: "F", num: "1", id: "default_43e790fc116fd62a", file: `${LOCAL_VOICES}/Ximena_es_F_1.wav` },
+      // Telugu
+      { group: "Telugu", name: "Chaitanya", lang: "te", style: "", gender: "M", num: "1", id: "default_26fb443b7759bce0", file: `${LOCAL_VOICES}/Chaitanya_te_M_1.wav` },
+      { group: "Telugu", name: "Sravya", lang: "te", style: "", gender: "F", num: "1", id: "default_c3bb44b62cf13a5c", file: `${LOCAL_VOICES}/Sravya_te_F_1.wav` },
+      // Other (alias presets)
+      { group: "Other", name: "AmericanFemale", lang: "en", style: "American", gender: "F", num: "", id: "AmericanFemale", file: `${LOCAL_VOICES}/Savannah_en-American_F_1.mp3` },
+      { group: "Other", name: "AmericanMale", lang: "en", style: "American", gender: "M", num: "", id: "AmericanMale", file: `${LOCAL_VOICES}/Wyatt_en-American_M_1.ogg` },
+      { group: "Other", name: "BritishFemale", lang: "en", style: "British", gender: "F", num: "", id: "BritishFemale", file: `${LOCAL_VOICES}/Imogen_en-British_F_1.wav` }
+    ];
+
+    const GROUPS = ["All", "English", "Chinese", "French", "German", "Hindi", "Italian", "Korean", "Portuguese", "Spanish", "Telugu", "Other"];
+
+    const langTabs = document.getElementById("langTabs");
+    const voicesScroll = document.getElementById("voicesScroll");
+    const selectedName = document.getElementById("selectedName");
+    const selectedTags = document.getElementById("selectedTags");
+    const selectedId = document.getElementById("selectedId");
+    const playBtn = document.getElementById("playBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const saveCastBtn = document.getElementById("saveCastBtn");
+    const playMode = document.getElementById("playMode");
+    const audioMeta = document.getElementById("audioMeta");
+    const statusPill = document.getElementById("statusPill");
+    const statusText = document.getElementById("statusText");
+    const nativeAudio = document.getElementById("nativeAudio");
+    const canvas = document.getElementById("waveCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const dropzone = document.getElementById("dropzone");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const recordBtn = document.getElementById("recordBtn");
+    const fileInput = document.getElementById("fileInput");
+    const customList = document.getElementById("customList");
+    const castList = document.getElementById("castList");
+
+    const promptInput = document.getElementById("promptInput");
+    const endpointInput = document.getElementById("endpointInput");
+    const connectBtn = document.getElementById("connectBtn");
+    const synthBtn = document.getElementById("synthBtn");
+
+    let activeGroup = "All";
+    let selectedVoice = VOICES[0];
+    let serverOnline = false;
+    let currentAudio = null;
+    let animFrame = null;
+    let waveTick = 0;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let customVoices = [];
+    let cast = JSON.parse(localStorage.getItem("zonos3_cast_v1") || "[]");
+
+    function formatTags(v) {
+      return [v.lang, v.style, v.gender, v.num].filter(Boolean).join(" · ");
+    }
+
+    function drawWave(active = false) {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const bars = 56;
+      const gap = w / bars;
+      for (let i = 0; i < bars; i++) {
+        const env = Math.sin((i / (bars - 1)) * Math.PI);
+        const amp = active
+          ? (0.18 + 0.76 * Math.abs(Math.sin(waveTick * 0.13 + i * 0.42))) * env
+          : (0.1 + 0.15 * Math.abs(Math.sin(i * 0.35))) * env;
+        const barH = Math.max(4, amp * (h - 8));
+        const x = i * gap + gap * 0.24;
+        const y = (h - barH) / 2;
+        const grad = ctx.createLinearGradient(0, y, 0, y + barH);
+        grad.addColorStop(0, active ? "#38bdf8" : "#6d7cff");
+        grad.addColorStop(1, active ? "#6d7cff" : "rgba(109, 124, 255, 0.35)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(x, y, Math.max(3, gap * 0.52), barH, 3);
+        ctx.fill();
+      }
+    }
+
+    function animateWave() {
+      waveTick += 1;
+      drawWave(true);
+      animFrame = requestAnimationFrame(animateWave);
+    }
+
+    function stopAudio(keepMessage = false) {
+      if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        currentAudio = null;
+      }
+      playBtn.disabled = false;
+      stopBtn.disabled = true;
+      if (!keepMessage) playMode.textContent = `Selected: ${selectedVoice.name}`;
+      drawWave(false);
+    }
+
+    function selectVoice(v, autoplay = false) {
+      selectedVoice = v;
+      selectedName.textContent = v.name;
+      selectedTags.textContent = formatTags(v) || "Custom Clip";
+      selectedId.textContent = v.id;
+      if (v.file) nativeAudio.src = v.file;
+      renderVoices();
+      if (autoplay) playSelectedVoice();
+    }
+
+    async function playAudioUrl(url, label) {
+      stopAudio(true);
+      playBtn.disabled = true;
+      stopBtn.disabled = false;
+      playMode.textContent = label;
+      nativeAudio.src = url;
+      currentAudio = nativeAudio;
+      nativeAudio.onloadedmetadata = () => {
+        if (Number.isFinite(nativeAudio.duration)) {
+          audioMeta.textContent = `${nativeAudio.duration.toFixed(1)}s`;
+        }
+      };
+      nativeAudio.onended = () => stopAudio(false);
+      nativeAudio.onerror = () => {
+        playMode.textContent = `Could not load clip: ${url}`;
+        stopAudio(true);
+      };
+      animateWave();
+      try {
+        await nativeAudio.play();
+      } catch (err) {
+        playMode.textContent = `Click ▶ on audio player (${err?.message || "autoplay blocked"})`;
+        stopAudio(true);
+      }
+    }
+
+    function playSelectedVoice() {
+      if (!selectedVoice) return;
+      if (selectedVoice.file) {
+        playAudioUrl(selectedVoice.file, `Playing ZONOS3-Mini voice: ${selectedVoice.name}`);
+      }
+    }
+
+    function renderTabs() {
+      langTabs.innerHTML = "";
+      GROUPS.forEach((g) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `tab${activeGroup === g ? " active" : ""}`;
+        btn.textContent = g;
+        btn.onclick = () => {
+          activeGroup = g;
+          renderTabs();
+          renderVoices();
+        };
+        langTabs.appendChild(btn);
+      });
+    }
+
+    function renderVoices() {
+      voicesScroll.innerHTML = "";
+      const groupsToShow = activeGroup === "All"
+        ? GROUPS.filter((g) => g !== "All")
+        : [activeGroup];
+
+      groupsToShow.forEach((g) => {
+        const items = VOICES.filter((v) => v.group === g);
+        if (!items.length) return;
+
+        const section = document.createElement("div");
+        const heading = document.createElement("div");
+        heading.className = "group-label";
+        heading.textContent = g;
+        section.appendChild(heading);
+
+        const grid = document.createElement("div");
+        grid.className = "voice-grid";
+        items.forEach((v) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `voice-item${selectedVoice.name === v.name ? " active" : ""}`;
+          btn.innerHTML = `
+            <div>
+              <div class="voice-name">${v.name}</div>
+              <div class="voice-tags">${formatTags(v)}</div>
+            </div>
+            <span class="mini-play">▶</span>
+          `;
+          btn.onclick = () => selectVoice(v, true);
+          grid.appendChild(btn);
+        });
+        section.appendChild(grid);
+        voicesScroll.appendChild(section);
+      });
+    }
+
+    function renderCustomVoices() {
+      customList.innerHTML = "";
+      if (!customVoices.length) {
+        customList.innerHTML = `<div style="font-size:11px;color:var(--muted);">No uploaded or recorded clips yet.</div>`;
+        return;
+      }
+      customVoices.forEach((cv) => {
+        const row = document.createElement("div");
+        row.className = "mini-row";
+        const label = document.createElement("span");
+        label.textContent = cv.name || "";
+        row.appendChild(label);
+        const play = document.createElement("button");
+        play.type = "button";
+        play.className = "btn";
+        play.style.padding = "3px 8px";
+        play.textContent = "Play";
+        play.onclick = () => selectVoice(cv, true);
+        row.appendChild(play);
+        customList.appendChild(row);
+      });
+    }
+
+    function renderCast() {
+      castList.innerHTML = "";
+      if (!cast.length) {
+        castList.innerHTML = `<div style="font-size:11px;color:var(--muted);">No cast saved yet. Select any voice and click “Save to cast”.</div>`;
+        return;
+      }
+      cast.forEach((c, idx) => {
+        const row = document.createElement("div");
+        row.className = "mini-row";
+        const span = document.createElement("span");
+        const strong = document.createElement("strong");
+        strong.textContent = c.name || "";
+        span.appendChild(strong);
+        span.appendChild(document.createTextNode(` · ${c.tags || ""}`));
+        row.appendChild(span);
+        const btns = document.createElement("div");
+        btns.style.display = "flex";
+        btns.style.gap = "4px";
+        const useBtn = document.createElement("button");
+        useBtn.type = "button";
+        useBtn.className = "btn";
+        useBtn.style.padding = "3px 7px";
+        useBtn.textContent = "Play";
+        useBtn.onclick = () => {
+          const found = VOICES.find((v) => v.name === c.name) || customVoices.find((v) => v.name === c.name);
+          if (found) selectVoice(found, true);
+        };
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn";
+        delBtn.style.padding = "3px 7px";
+        delBtn.textContent = "×";
+        delBtn.onclick = () => {
+          cast.splice(idx, 1);
+          localStorage.setItem("zonos3_cast_v1", JSON.stringify(cast));
+          renderCast();
+        };
+        btns.append(useBtn, delBtn);
+        row.appendChild(btns);
+        castList.appendChild(row);
+      });
+    }
+
+    function addCustomFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const item = {
+        group: "Your voices",
+        name: file.name.replace(/\.[^.]+$/, ""),
+        lang: "custom",
+        style: "uploaded",
+        gender: "",
+        num: "",
+        id: `custom_${Date.now()}`,
+        file: url
+      };
+      customVoices.unshift(item);
+      renderCustomVoices();
+      selectVoice(item, true);
+    }
+
+    async function toggleRecording() {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        recordBtn.textContent = "Record";
+        recordBtn.classList.remove("recording");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) recordedChunks.push(e.data);
+        };
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(recordedChunks, { type: "audio/webm" });
+          const url = URL.createObjectURL(blob);
+          const item = {
+            group: "Your voices",
+            name: `Recorded Voice ${customVoices.length + 1}`,
+            lang: "custom",
+            style: "mic",
+            gender: "",
+            num: "",
+            id: `mic_${Date.now()}`,
+            file: url
+          };
+          customVoices.unshift(item);
+          renderCustomVoices();
+          selectVoice(item, true);
+        };
+        mediaRecorder.start();
+        recordBtn.textContent = "Stop Rec";
+        recordBtn.classList.add("recording");
+      } catch {
+        playMode.textContent = "Microphone access denied or unavailable";
+      }
+    }
+
+    async function checkServer() {
+      const base = endpointInput.value.trim().replace(/\/+$/, "");
+      try {
+        const c = new AbortController();
+        const t = setTimeout(() => c.abort(), 2000);
+        const res = await fetch(`${base}/v2/speakers`, { signal: c.signal });
+        clearTimeout(t);
+        if (!res.ok) throw new Error();
+        serverOnline = true;
+        statusPill.className = "status-pill online";
+        statusText.textContent = "Local ZONOS3 Server Online";
+      } catch {
+        serverOnline = false;
+        statusPill.className = "status-pill offline";
+        statusText.textContent = "Local ZONOS3 Voices Ready";
+      }
+    }
+
+    async function synthesizeLine() {
+      const text = promptInput.value.trim();
+      if (!text) return;
+      if (serverOnline) {
+        const base = endpointInput.value.trim().replace(/\/+$/, "");
+        playMode.textContent = `Synthesizing "${selectedVoice.name}" via local server…`;
+        try {
+          const res = await fetch(`${base}/v1/audio/speech`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: "zonos3",
+              input: text,
+              voice: selectedVoice.id,
+              response_format: "wav"
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          await playAudioUrl(url, `Live ZONOS3-Mini synthesis: ${selectedVoice.name}`);
+          return;
+        } catch (err) {
+          playMode.textContent = `Synthesis error: ${err.message}`;
+          return;
+        }
+      }
+      playMode.textContent = `Start local ZONOS3 server on :1919 to synthesize custom text (playing ${selectedVoice.name} sample instead)`;
+      playSelectedVoice();
+    }
+
+    playBtn.onclick = playSelectedVoice;
+    stopBtn.onclick = stopAudio;
+    saveCastBtn.onclick = () => {
+      if (!cast.some((c) => c.name === selectedVoice.name)) {
+        cast.push({ name: selectedVoice.name, tags: formatTags(selectedVoice) || "custom", id: selectedVoice.id });
+        localStorage.setItem("zonos3_cast_v1", JSON.stringify(cast));
+        renderCast();
+      }
+    };
+
+    uploadBtn.onclick = () => fileInput.click();
+    fileInput.onchange = (e) => addCustomFile(e.target.files[0]);
+    recordBtn.onclick = toggleRecording;
+    dropzone.ondragover = (e) => { e.preventDefault(); dropzone.classList.add("dragover"); };
+    dropzone.ondragleave = () => dropzone.classList.remove("dragover");
+    dropzone.ondrop = (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      addCustomFile(e.dataTransfer.files[0]);
+    };
+
+    connectBtn.onclick = checkServer;
+    synthBtn.onclick = synthesizeLine;
+
+    renderTabs();
+    renderVoices();
+    renderCustomVoices();
+    renderCast();
+    if (selectedVoice && selectedVoice.file) nativeAudio.src = selectedVoice.file;
+    drawWave(false);
+    checkServer();
+  </script>
+</body>
+</html>

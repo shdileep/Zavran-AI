@@ -752,6 +752,30 @@ class LLMProviderFactory:
 
     @classmethod
     async def execute_with_fallback(cls, method_name: str, *args, **kwargs) -> Any:
+        from backend.services.ai_guardrails import (
+            AI_CONCURRENCY_SEMAPHORE,
+            prepare_untrusted_llm_input,
+            clamp_evaluation_output,
+        )
+        from backend.services.observability import observability
+
+        safe_args = list(args)
+        actor_uid = str(kwargs.pop("actor_user_id", "") or "system")
+        est_tokens = 250
+
+        if method_name == "extract_resume" and safe_args and isinstance(safe_args[0], str):
+            wrapped, _ = prepare_untrusted_llm_input("resume", safe_args[0], max_chars=14000, actor_user_id=actor_uid)
+            safe_args[0] = wrapped
+            est_tokens = max(250, len(wrapped) // 4)
+        elif method_name == "extract_job_description" and safe_args and isinstance(safe_args[0], str):
+            wrapped, _ = prepare_untrusted_llm_input("job_description", safe_args[0], max_chars=10000, actor_user_id=actor_uid)
+            safe_args[0] = wrapped
+            est_tokens = max(200, len(wrapped) // 4)
+        elif method_name == "evaluate_answer" and len(safe_args) > 1 and isinstance(safe_args[1], str):
+            wrapped, _ = prepare_untrusted_llm_input("candidate_answer", safe_args[1], max_chars=8000, actor_user_id=actor_uid)
+            safe_args[1] = wrapped
+            est_tokens = max(300, len(wrapped) // 4)
+
         primary_name = (settings.INTERVIEW_LLM_PROVIDER or "openai").lower()
         chain = [primary_name]
         for candidate in ["kimi", "groq", "huggingface", "google", "anthropic", "openai", "fallback"]:
@@ -759,13 +783,19 @@ class LLMProviderFactory:
                 chain.append(candidate)
 
         last_error = None
-        for name in chain:
-            try:
-                provider = cls.get_provider(name)
-                method = getattr(provider, method_name)
-                return await method(*args, **kwargs)
-            except Exception as e:
-                logger.warning(f"Provider '{name}' failed on '{method_name}': {str(e)}. Attempting fallback...")
-                last_error = e
+        async with AI_CONCURRENCY_SEMAPHORE:
+            for name in chain:
+                try:
+                    provider = cls.get_provider(name)
+                    method = getattr(provider, method_name)
+                    result = await method(*safe_args, **kwargs)
+                    observability.record_ai_usage(name, method_name, tokens_est=est_tokens, ok=True)
+                    if method_name == "evaluate_answer" and isinstance(result, dict):
+                        return clamp_evaluation_output(result, max_score=100.0)
+                    return result
+                except Exception as e:
+                    observability.record_ai_usage(name, method_name, tokens_est=0, ok=False)
+                    logger.warning(f"Provider '{name}' failed on '{method_name}': {str(e)}. Attempting fallback...")
+                    last_error = e
 
         raise RuntimeError(f"All LLM providers failed for '{method_name}'. Last error: {str(last_error)}")

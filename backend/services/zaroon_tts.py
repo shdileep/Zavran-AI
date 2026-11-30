@@ -51,6 +51,8 @@ class ZaroonTTSProvider:
         voice_id: Optional[str] = None,
         model: Optional[str] = None,
         speed: Optional[float] = None,
+        zonos3_voice_id: Optional[str] = None,
+        persona: str = "zaroon",
     ):
         # Explicit server-side binding
         self.api_key = api_key if api_key is not None else settings.SMALLEST_API_KEY
@@ -59,9 +61,12 @@ class ZaroonTTSProvider:
         self.speed = float(speed if speed is not None else getattr(settings, "ZAROON_TTS_SPEED", 1.0))
         self.sample_rate = int(getattr(settings, "ZAROON_TTS_SAMPLE_RATE", 24000))
         self.language = getattr(settings, "ZAROON_TTS_LANGUAGE", "en")
-        self.persona = "zaroon"
+        self.persona = persona
 
         # Endpoints
+        self.zonos3_url = getattr(settings, "ZONOS3_BASE_URL", "http://127.0.0.1:1919").rstrip("/")
+        self.cillian_voice_id = zonos3_voice_id or getattr(settings, "ZONOS3_CILLIAN_VOICE_ID", "default_2c5123a959875341")
+        self.cillian_voice_file = getattr(settings, "ZONOS3_CILLIAN_VOICE_FILE", "")
         self.primary_url = "https://waves-api.smallest.ai/api/v1/tts"
         self.fallback_url = "https://waves-api.smallest.ai/api/v1/lightning/get_speech"
 
@@ -77,11 +82,11 @@ class ZaroonTTSProvider:
 
     def _compute_cache_key(self, text: str) -> str:
         """
-        Computes deterministic cache key enforcing voice ID, model, and speed isolation.
-        Pattern: zaroon:{voice_id}:{model}:{speed}:{text_hash}
+        Computes deterministic cache key enforcing persona, voice ID, model, and speed isolation.
+        Pattern: {persona}:{zonos3_voice_id}:{voice_id}:{model}:{speed}:{text_hash}
         """
         text_hash = hashlib.sha256(text.strip().lower().encode("utf-8")).hexdigest()[:16]
-        return f"zaroon:{self.voice_id}:{self.model}:{self.speed:.2f}:{text_hash}"
+        return f"{self.persona}:{self.cillian_voice_id}:{self.voice_id}:{self.model}:{self.speed:.2f}:{text_hash}"
 
     def validate_voice(self) -> Dict[str, Any]:
         """
@@ -234,20 +239,63 @@ class ZaroonTTSProvider:
 
         return base64.b64decode(audios[0])
 
+    async def _execute_zonos3_cillian_tts(self, text: str) -> bytes:
+        """
+        Synthesizes speech via local ZONOS3-Mini server using Cillian's exact voice ID.
+        """
+        if not self.zonos3_url or not self.cillian_voice_id:
+            raise ValueError("ZONOS3 Cillian voice not configured")
+
+        payload = {
+            "model": "zonos3",
+            "input": text,
+            "voice": self.cillian_voice_id,
+            "speed": self.speed,
+            "response_format": "wav",
+        }
+        data = json.dumps(payload).encode("utf-8")
+        headers = {
+            "Content-Type": "application/json",
+            "User-Agent": "ZavranAI-ZaroonEngine/2.0",
+        }
+        req = urllib.request.Request(
+            f"{self.zonos3_url}/v1/audio/speech",
+            data=data,
+            headers=headers,
+            method="POST",
+        )
+        loop = asyncio.get_running_loop()
+
+        def _fetch_zonos3():
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                return resp.read()
+
+        audio_bytes = await loop.run_in_executor(None, _fetch_zonos3)
+        if not audio_bytes or len(audio_bytes) <= 44:
+            raise ValueError("ZONOS3 Cillian synthesis returned empty audio")
+        return audio_bytes
+
     async def _execute_tts_request(self, text: str) -> bytes:
         """
         Multi-tier voice execution:
-        1. Smallest AI Waves (if API key + Voice ID configured)
-        2. Sarvam AI Neural Voice Engine (authoritative Zaroon timbre)
+        1. ZONOS3-Mini Cillian voice (primary)
+        2. Smallest AI Waves (if API key + Voice ID configured)
+        3. Sarvam AI Neural Voice Engine
         """
-        # Tier 1: Smallest AI
+        # Tier 1: ZONOS3-Mini Cillian voice
+        try:
+            return await self._execute_zonos3_cillian_tts(text)
+        except Exception as e:
+            logger.debug(f"ZONOS3 Cillian server unavailable ({str(e)}), checking cloud TTS tiers")
+
+        # Tier 2: Smallest AI
         if self.api_key and self.voice_id:
             try:
                 return await self._execute_smallest_tts(text)
             except Exception as e:
                 logger.warning(f"Smallest AI synthesis attempt failed: {str(e)}, falling back to Sarvam AI engine")
 
-        # Tier 2: Sarvam AI
+        # Tier 3: Sarvam AI
         try:
             return await self._execute_sarvam_tts(text)
         except Exception as e:
